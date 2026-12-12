@@ -43,14 +43,19 @@
       color: var(--tf-text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Inter", sans-serif;
       overflow: hidden;
+      overscroll-behavior: none;
       -webkit-font-smoothing: antialiased;
     }
 
     .app-shell {
-      position: relative;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
       width: 100%;
       max-width: 440px;
-      height: 100dvh;
+      height: 100%;
       margin: 0 auto;
       background: var(--tf-card);
       display: flex;
@@ -293,6 +298,7 @@
     /* Main Content Area */
     .main-area {
       flex: 1;
+      min-height: 0;
       position: relative;
       overflow: hidden;
       display: flex;
@@ -302,9 +308,20 @@
 
     .scroll-pane {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
       position: relative;
+    }
+
+    #listScrollPane {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    #listScrollPane::-webkit-scrollbar {
+      display: none;
     }
 
     /* Sectioned List */
@@ -390,33 +407,79 @@
       flex-shrink: 0;
     }
 
-    /* Right Section Index Scrubber */
-    .index-bar {
+    /* Right Fast Scrollbar (touch-draggable for quick list navigation) */
+    .fast-scrollbar {
       position: absolute;
-      right: 2px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 5;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 4px 2px;
+      top: 8px;
+      bottom: 8px;
+      right: 0;
+      width: 28px;
+      z-index: 6;
       user-select: none;
       touch-action: none;
-    }
-
-    .index-char {
-      font-size: 10px;
-      font-weight: 700;
-      color: #007AFF;
-      line-height: 1.35;
-      padding: 0 4px;
       cursor: pointer;
     }
 
-    .index-char.active {
-      color: var(--tf-green-dark);
-      transform: scale(1.25);
+    .fast-scrollbar.hidden {
+      display: none;
+    }
+
+    .fast-scrollbar-rail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 6px;
+      width: 4px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.08);
+      pointer-events: none;
+    }
+
+    .fast-scrollbar-thumb {
+      position: absolute;
+      right: 4px;
+      top: 0;
+      width: 8px;
+      min-height: 44px;
+      border-radius: 999px;
+      background: rgba(36, 196, 86, 0.72);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+      transition: width 0.12s ease, background 0.12s ease, right 0.12s ease;
+      pointer-events: none;
+    }
+
+    .fast-scrollbar.dragging .fast-scrollbar-thumb {
+      width: 12px;
+      right: 2px;
+      background: var(--tf-green-dark);
+      box-shadow: 0 2px 8px rgba(29, 168, 72, 0.35);
+    }
+
+    .fast-scrollbar-bubble {
+      position: absolute;
+      right: 32px;
+      top: 0;
+      transform: translateY(-50%);
+      min-width: 42px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 17px;
+      background: rgba(28, 28, 30, 0.88);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    .fast-scrollbar.dragging .fast-scrollbar-bubble {
+      opacity: 1;
     }
 
     /* Detail View */
@@ -698,11 +761,13 @@
 
     /* Bottom Tab Bar */
     .tab-bar {
+      position: relative;
+      z-index: 20;
       background: #F9F9F9;
       border-top: 1px solid #D1D1D6;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding: 6px 0 calc(6px + var(--safe-bottom));
+      padding: 6px 0 calc(8px + var(--safe-bottom));
       flex-shrink: 0;
       user-select: none;
     }
@@ -1879,13 +1944,13 @@
         }
         html += '</div>';
 
-        if (useSections && sections.length > 1) {
-          html += '<div class="index-bar" id="indexBar">';
-          sections.forEach((sec) => {
-            html += `<div class="index-char" data-jump="${escapeHtml(sec)}">${escapeHtml(sec)}</div>`;
-          });
-          html += '</div>';
-        }
+        html += `
+          <div class="fast-scrollbar hidden" id="fastScrollbar" aria-hidden="true">
+            <div class="fast-scrollbar-rail"></div>
+            <div class="fast-scrollbar-thumb" id="fastScrollbarThumb"></div>
+            <div class="fast-scrollbar-bubble" id="fastScrollbarBubble"></div>
+          </div>
+        `;
 
         elMain.innerHTML = html;
 
@@ -1919,28 +1984,87 @@
           });
         });
 
-        // Index scrubber (tap + drag)
-        const indexBar = document.getElementById('indexBar');
+        // Fast Scrollbar (sync with scroll + smooth touch drag & tap-to-jump)
+        const fastBar = document.getElementById('fastScrollbar');
+        const fastThumb = document.getElementById('fastScrollbarThumb');
+        const fastBubble = document.getElementById('fastScrollbarBubble');
         const scrollPane = document.getElementById('listScrollPane');
-        if (indexBar && scrollPane) {
-          const jumpToClientY = (clientY) => {
-            const el = document.elementFromPoint(indexBar.getBoundingClientRect().left + 6, clientY);
-            if (el && el.dataset && el.dataset.jump) {
-              const targetSec = scrollPane.querySelector(`.section-header[data-sec="${CSS.escape(el.dataset.jump)}"]`);
-              if (targetSec) {
-                scrollPane.scrollTop = targetSec.offsetTop;
+        if (fastBar && fastThumb && fastBubble && scrollPane) {
+          const sectionHeaders = Array.from(scrollPane.querySelectorAll('.section-header'));
+          let isDragging = false;
+
+          const getBubbleLabel = (ratio) => {
+            if (useSections && sectionHeaders.length) {
+              const top = scrollPane.scrollTop + 8;
+              let current = sectionHeaders[0].dataset.sec || '';
+              for (let i = 0; i < sectionHeaders.length; i++) {
+                if (sectionHeaders[i].offsetTop <= top) {
+                  current = sectionHeaders[i].dataset.sec || current;
+                } else {
+                  break;
+                }
               }
+              return current;
+            }
+            const idx = Math.min(list.length, Math.max(1, Math.round(ratio * (list.length - 1)) + 1));
+            return `${idx} / ${list.length}`;
+          };
+
+          const updateThumb = () => {
+            const viewH = scrollPane.clientHeight;
+            const totalH = scrollPane.scrollHeight;
+            const maxScroll = totalH - viewH;
+            if (maxScroll <= 8) {
+              fastBar.classList.add('hidden');
+              return;
+            }
+            fastBar.classList.remove('hidden');
+            const trackH = fastBar.clientHeight || Math.max(1, viewH - 16);
+            const thumbH = Math.max(44, Math.min(trackH * 0.45, Math.round((viewH / totalH) * trackH)));
+            const maxThumbTop = Math.max(1, trackH - thumbH);
+            const ratio = Math.max(0, Math.min(1, scrollPane.scrollTop / maxScroll));
+            const thumbTop = Math.round(ratio * maxThumbTop);
+
+            fastThumb.style.height = `${thumbH}px`;
+            fastThumb.style.top = `${thumbTop}px`;
+            fastBubble.style.top = `${Math.round(thumbTop + thumbH / 2)}px`;
+            if (isDragging) {
+              fastBubble.textContent = getBubbleLabel(ratio);
             }
           };
-          indexBar.addEventListener('pointerdown', (e) => {
-            indexBar.setPointerCapture(e.pointerId);
-            jumpToClientY(e.clientY);
+
+          const scrollToClientY = (clientY) => {
+            const rect = fastBar.getBoundingClientRect();
+            const thumbH = fastThumb.offsetHeight || 44;
+            const usable = Math.max(1, rect.height - thumbH);
+            const rel = Math.max(0, Math.min(usable, clientY - rect.top - thumbH / 2));
+            const ratio = rel / usable;
+            const maxScroll = Math.max(0, scrollPane.scrollHeight - scrollPane.clientHeight);
+            scrollPane.scrollTop = ratio * maxScroll;
+            updateThumb();
+          };
+
+          scrollPane.addEventListener('scroll', updateThumb, { passive: true });
+          fastBar.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            isDragging = true;
+            fastBar.classList.add('dragging');
+            try { fastBar.setPointerCapture(e.pointerId); } catch (ignore) {}
+            scrollToClientY(e.clientY);
           });
-          indexBar.addEventListener('pointermove', (e) => {
-            if (e.buttons > 0 || e.pressure > 0) {
-              jumpToClientY(e.clientY);
-            }
+          fastBar.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            e.preventDefault();
+            scrollToClientY(e.clientY);
           });
+          const endDrag = () => {
+            isDragging = false;
+            fastBar.classList.remove('dragging');
+          };
+          fastBar.addEventListener('pointerup', endDrag);
+          fastBar.addEventListener('pointercancel', endDrag);
+
+          requestAnimationFrame(updateThumb);
         }
       }
 
