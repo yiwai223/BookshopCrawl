@@ -1,4 +1,4 @@
-const CACHE_NAME = 'honya-meguri-v3';
+const CACHE_NAME = 'honya-meguri-v4';
 const ASSETS = [
   './',
   './index.html',

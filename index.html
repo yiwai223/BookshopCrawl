@@ -1053,6 +1053,63 @@
       display: none;
     }
   
+    
+    /* Location Modal: Google Maps Import & Place Search */
+    .gmaps-box {
+      background: #F2F2F7;
+      border: 1px solid #E5E5EA;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gmaps-box-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--tf-label);
+    }
+    .gmaps-box-hint {
+      font-size: 11px;
+      color: var(--tf-muted);
+      line-height: 1.4;
+    }
+    .gmaps-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .gmaps-btn-row .action-btn {
+      padding: 9px 10px;
+      font-size: 13px;
+    }
+    .place-results {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #E5E5EA;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--tf-card);
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .place-result-item {
+      border: none;
+      border-bottom: 1px solid #EFEFF4;
+      background: var(--tf-card);
+      padding: 9px 10px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--tf-text);
+      cursor: pointer;
+    }
+    .place-result-item:last-child {
+      border-bottom: none;
+    }
+    .place-result-item:active {
+      background: #F2F2F7;
+    }
+
     /* Import Progress Overlay */
     .progress-overlay {
       position: fixed;
@@ -2501,11 +2558,116 @@
         }
 
         if (field === 'location') {
-          const mapsHref = (rec.lat && rec.lng)
-            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.lat + ',' + rec.lng)}`
-            : rec.address
-              ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.address)}`
-              : '';
+          const parseGoogleMapsInput = (rawText) => {
+            const text = String(rawText || '').trim();
+            if (!text) return { address: '', lat: '', lng: '' };
+
+            let lat = '';
+            let lng = '';
+            let address = '';
+
+            // 1. Exact pin coordinate in Google Maps URL (!3dLAT!4dLNG)
+            const m3d = text.match(/!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+            if (m3d) {
+              lat = m3d[1];
+              lng = m3d[2];
+            }
+            // 2. @LAT,LNG in Google Maps URL
+            if (!lat) {
+              const mAt = text.match(/@(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/);
+              if (mAt) {
+                lat = mAt[1];
+                lng = mAt[2];
+              }
+            }
+            // 3. Query param q= / query= / ll= / center=
+            if (!lat) {
+              const mQ = text.match(/[?&](?:q|query|ll|center)=(-?\d{1,3}\.\d+)(?:,|%2C)\s*(-?\d{1,3}\.\d+)/i);
+              if (mQ) {
+                lat = mQ[1];
+                lng = mQ[2];
+              }
+            }
+            // 4. Plain coordinates anywhere (e.g. "35.696202, 139.759437")
+            if (!lat) {
+              const mPlain = text.match(/(-?\d{1,2}\.\d{3,})[,、\s]+(-?\d{1,3}\.\d{3,})/);
+              if (mPlain) {
+                const la = parseFloat(mPlain[1]);
+                const ln = parseFloat(mPlain[2]);
+                if (la >= -90 && la <= 90 && ln >= -180 && ln <= 180) {
+                  lat = mPlain[1];
+                  lng = mPlain[2];
+                }
+              }
+            }
+
+            // 5. Place/address name from /maps/place/<encoded>/
+            const mPlace = text.match(/\/maps\/place\/([^/?#]+)/i);
+            if (mPlace && mPlace[1]) {
+              try {
+                const decoded = decodeURIComponent(mPlace[1].replace(/\+/g, ' ')).trim();
+                if (decoded && !/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/.test(decoded)) {
+                  address = decoded;
+                }
+              } catch (ignore) {}
+            }
+
+            // 6. Multi-line Google Maps iPhone share text (e.g. Name + Address + https://maps.app.goo.gl/...)
+            if (!address) {
+              const nonUrlLines = text
+                .split(/\r?\n/)
+                .map((s) => s.replace(/https?:\/\/\S+/gi, '').trim())
+                .filter((s) => s && !/^-?\d{1,2}\.\d{3,}[,、\s]+-?\d{1,3}\.\d{3,}$/.test(s));
+              if (nonUrlLines.length) {
+                const jpAddrLine = nonUrlLines.find((l) => /〒|都|道|府|県|市|区|町|村/.test(l));
+                address = jpAddrLine || nonUrlLines.join(' ');
+              }
+            }
+
+            return { address, lat, lng };
+          };
+
+          const formatJapaneseNominatimAddress = (item) => {
+            if (!item) return '';
+            const a = item.address || {};
+            const parts = [];
+            if (a.postcode) parts.push(`〒${a.postcode}`);
+            const pref = a.province || a.state || '';
+            const city = a.city || a.town || a.village || a.county || '';
+            const ward = a.suburb || a.city_district || a.borough || '';
+            const area = a.neighbourhood || a.quarter || a.road || '';
+            const num = a.house_number || '';
+            const joined = [pref, city, ward, area, num].filter(Boolean).join('');
+            if (joined) {
+              parts.push(joined);
+              return parts.join(' ');
+            }
+            return item.display_name || '';
+          };
+
+          const reverseGeocode = async (lat, lng) => {
+            try {
+              const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=ja`;
+              const res = await fetch(url, { headers: { Accept: 'application/json' } });
+              if (!res.ok) return '';
+              const data = await res.json();
+              return formatJapaneseNominatimAddress(data);
+            } catch (ignore) {
+              return '';
+            }
+          };
+
+          const forwardGeocode = async (query, limit) => {
+            try {
+              const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=${limit || 5}&q=${encodeURIComponent(query)}&accept-language=ja`;
+              const res = await fetch(url, { headers: { Accept: 'application/json' } });
+              if (!res.ok) return [];
+              const data = await res.json();
+              return Array.isArray(data) ? data : [];
+            } catch (ignore) {
+              return [];
+            }
+          };
 
           openModal('所在地を編集', '保存', async () => {
             rec.address = document.getElementById('edAddress').value.trim();
@@ -2515,10 +2677,28 @@
             state.records = await StoreRepository.listRecords();
             render();
           }, `
+            <div class="gmaps-box">
+              <div class="gmaps-box-title">Googleマップから場所を指定して取り込む</div>
+              <div class="gmaps-box-hint">1. 下のボタンでGoogleマップを開く → 2. 場所を選び「共有 → コピー」（またはピン長押しで座標コピー）→ 3. 戻って貼り付け</div>
+              <button type="button" class="action-btn primary" id="btnOpenGoogleMaps">Googleマップで場所を開く</button>
+              <input type="text" id="edMapPaste" class="form-input" placeholder="Googleマップの共有テキスト・URL・座標を貼り付け" />
+              <div class="gmaps-btn-row">
+                <button type="button" class="action-btn" id="btnPasteClipboard">クリップボードから貼付</button>
+                <button type="button" class="action-btn" id="btnApplyMapPaste">所在地に反映</button>
+              </div>
+            </div>
+
             <div>
               <label class="form-label" for="edAddress">住所</label>
-              <textarea id="edAddress" class="form-textarea" style="min-height:76px;" placeholder="例：犬山 高見町9-4, 犬山市, 愛知県">${escapeHtml(rec.address)}</textarea>
+              <textarea id="edAddress" class="form-textarea" style="min-height:68px;" placeholder="例：犬山 高見町9-4, 犬山市, 愛知県">${escapeHtml(rec.address)}</textarea>
             </div>
+
+            <div class="gmaps-btn-row">
+              <button type="button" class="action-btn" id="btnSearchPlace">住所・店名から検索</button>
+              <button type="button" class="action-btn" id="btnGetGeo">現在地を取得</button>
+            </div>
+            <div id="placeSearchResults" style="display:none;"></div>
+
             <div class="form-row-2">
               <div>
                 <label class="form-label" for="edLat">緯度 (Latitude)</label>
@@ -2529,9 +2709,129 @@
                 <input type="text" id="edLng" class="form-input" inputmode="decimal" value="${escapeHtml(rec.lng)}" placeholder="136.944346" />
               </div>
             </div>
-            <button type="button" class="action-btn primary" id="btnGetGeo">現在地の緯度・経度を取得</button>
-            ${mapsHref ? `<a class="action-btn" href="${mapsHref}" target="_blank" rel="noopener noreferrer">Googleマップで場所を開く</a>` : ''}
           `);
+
+          const elAddress = document.getElementById('edAddress');
+          const elLat = document.getElementById('edLat');
+          const elLng = document.getElementById('edLng');
+          const elMapPaste = document.getElementById('edMapPaste');
+          const elSearchResults = document.getElementById('placeSearchResults');
+
+          const applyMapText = async (raw) => {
+            const parsed = parseGoogleMapsInput(raw);
+            if (!parsed.address && !parsed.lat && !parsed.lng) {
+              showToast('住所や座標を読み取れませんでした（共有テキストまたは座標を貼り付けてください）');
+              return;
+            }
+            if (parsed.lat && parsed.lng) {
+              elLat.value = Number(parsed.lat).toFixed(6);
+              elLng.value = Number(parsed.lng).toFixed(6);
+            }
+            if (parsed.address) {
+              elAddress.value = parsed.address;
+            }
+
+            // Enrich missing side online when possible
+            if (parsed.lat && parsed.lng && !parsed.address) {
+              showToast('座標を反映しました（住所を取得中...）');
+              const rev = await reverseGeocode(parsed.lat, parsed.lng);
+              if (rev) {
+                elAddress.value = rev;
+                showToast('Googleマップの住所と座標を反映しました');
+              } else {
+                showToast('Googleマップの座標を反映しました');
+              }
+            } else if (parsed.address && (!parsed.lat || !parsed.lng)) {
+              showToast('住所を反映しました（座標を検索中...）');
+              const hits = await forwardGeocode(parsed.address, 1);
+              if (hits.length && hits[0].lat && hits[0].lon) {
+                elLat.value = Number(hits[0].lat).toFixed(6);
+                elLng.value = Number(hits[0].lon).toFixed(6);
+                showToast('Googleマップの住所と座標を反映しました');
+              } else {
+                showToast('Googleマップの住所を反映しました');
+              }
+            } else {
+              showToast('Googleマップの住所と座標を反映しました');
+            }
+          };
+
+          document.getElementById('btnOpenGoogleMaps').addEventListener('click', () => {
+            const lat = elLat.value.trim();
+            const lng = elLng.value.trim();
+            const addr = elAddress.value.trim();
+            const q = (lat && lng) ? `${lat},${lng}` : (addr || rec.name || '');
+            const url = q
+              ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+              : 'https://www.google.com/maps';
+            window.open(url, '_blank', 'noopener,noreferrer');
+          });
+
+          document.getElementById('btnPasteClipboard').addEventListener('click', async () => {
+            if (!navigator.clipboard || !navigator.clipboard.readText) {
+              elMapPaste.focus();
+              showToast('上の入力欄を長押しして「ペースト」してください');
+              return;
+            }
+            try {
+              const clip = await navigator.clipboard.readText();
+              if (!clip || !clip.trim()) {
+                showToast('クリップボードが空です');
+                return;
+              }
+              elMapPaste.value = clip.trim();
+              await applyMapText(clip);
+            } catch (err) {
+              elMapPaste.focus();
+              showToast('上の入力欄を長押しして「ペースト」してください');
+            }
+          });
+
+          document.getElementById('btnApplyMapPaste').addEventListener('click', async () => {
+            await applyMapText(elMapPaste.value);
+          });
+
+          elMapPaste.addEventListener('paste', () => {
+            setTimeout(() => applyMapText(elMapPaste.value), 50);
+          });
+
+          document.getElementById('btnSearchPlace').addEventListener('click', async () => {
+            const q = elAddress.value.trim() || rec.name || '';
+            if (!q) {
+              showToast('住所欄に店名や住所を入力してから検索してください');
+              return;
+            }
+            const btn = document.getElementById('btnSearchPlace');
+            btn.textContent = '検索中...';
+            btn.disabled = true;
+            const hits = await forwardGeocode(q, 5);
+            btn.textContent = '住所・店名から検索';
+            btn.disabled = false;
+
+            if (!hits.length) {
+              elSearchResults.style.display = 'none';
+              showToast('候補が見つかりませんでした（Googleマップから共有コピーをお試しください）');
+              return;
+            }
+
+            elSearchResults.style.display = 'block';
+            elSearchResults.innerHTML = `<div class="place-results">${hits.map((h, idx) => {
+              const label = formatJapaneseNominatimAddress(h) || h.display_name || q;
+              return `<button type="button" class="place-result-item" data-hit-idx="${idx}">${escapeHtml(label)}</button>`;
+            }).join('')}</div>`;
+
+            elSearchResults.querySelectorAll('.place-result-item').forEach((itemBtn) => {
+              itemBtn.addEventListener('click', () => {
+                const hit = hits[Number(itemBtn.dataset.hitIdx)];
+                if (!hit) return;
+                elAddress.value = formatJapaneseNominatimAddress(hit) || hit.display_name || elAddress.value;
+                elLat.value = Number(hit.lat).toFixed(6);
+                elLng.value = Number(hit.lon).toFixed(6);
+                elSearchResults.style.display = 'none';
+                showToast('候補の住所と座標をセットしました');
+              });
+            });
+          });
 
           document.getElementById('btnGetGeo').addEventListener('click', () => {
             if (!navigator.geolocation) {
@@ -2542,15 +2842,21 @@
             btn.textContent = '取得中...';
             btn.disabled = true;
             navigator.geolocation.getCurrentPosition(
-              (pos) => {
-                document.getElementById('edLat').value = pos.coords.latitude.toFixed(6);
-                document.getElementById('edLng').value = pos.coords.longitude.toFixed(6);
-                btn.textContent = '現在地の緯度・経度を取得';
+              async (pos) => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lng = pos.coords.longitude.toFixed(6);
+                elLat.value = lat;
+                elLng.value = lng;
+                if (!elAddress.value.trim()) {
+                  const rev = await reverseGeocode(lat, lng);
+                  if (rev) elAddress.value = rev;
+                }
+                btn.textContent = '現在地を取得';
                 btn.disabled = false;
                 showToast('現在地を取得しました');
               },
               () => {
-                btn.textContent = '現在地の緯度・経度を取得';
+                btn.textContent = '現在地を取得';
                 btn.disabled = false;
                 showToast('位置情報の取得が許可されませんでした');
               },
