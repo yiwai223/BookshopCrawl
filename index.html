@@ -1,0 +1,3550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="本屋巡り" />
+  <meta name="theme-color" content="#24C456" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <title>本屋巡り — データベースアプリ</title>
+  <style>
+    :root {
+      --tf-green: #24C456;
+      --tf-green-dark: #1DA848;
+      --tf-blue: #2F6DB5;
+      --tf-label: #365780;
+      --tf-bg: #F2F2F7;
+      --tf-card: #FFFFFF;
+      --tf-section: #EFEFF4;
+      --tf-border: #D9D9DF;
+      --tf-text: #111111;
+      --tf-subtext: #3C3C43;
+      --tf-muted: #8E8E93;
+      --tf-danger: #FF3B30;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #E5E5EA;
+      color: var(--tf-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Inter", sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--tf-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
+    }
+
+    @media (max-width: 480px) {
+      body { background: var(--tf-card); }
+      .app-shell {
+        max-width: 100%;
+        box-shadow: none;
+      }
+    }
+
+    /* Top Navigation Bar (TapForms Green) */
+    .nav-bar {
+      background: var(--tf-green);
+      color: #0B1F11;
+      padding: calc(10px + var(--safe-top)) 12px 10px;
+      min-height: calc(54px + var(--safe-top));
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+    }
+
+    .nav-center {
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .nav-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0B1F11;
+    }
+
+    .nav-subtitle {
+      font-size: 12px;
+      font-weight: 500;
+      color: #10331A;
+      margin-top: 1px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: #0B1F11;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 6px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .nav-btn:active {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-icon-btn {
+      background: none;
+      border: none;
+      color: #0B1F11;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-icon-btn:active {
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-pager-btn {
+      background: rgba(0, 0, 0, 0.08);
+      border: none;
+      color: #0B1F11;
+      width: 26px;
+      height: 26px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .nav-pager-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    /* List Toolbar */
+    .list-toolbar {
+      background: var(--tf-section);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--tf-border);
+      flex-shrink: 0;
+    }
+
+    .tb-btn {
+      background: var(--tf-card);
+      border: 1px solid #D1D1D6;
+      border-radius: 8px;
+      height: 34px;
+      min-width: 38px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #1C1C1E;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .tb-btn:active {
+      background: #E5E5EA;
+    }
+
+    .tb-btn.tb-add {
+      min-width: 72px;
+    }
+
+    .tb-btn.active-indicator {
+      border-color: var(--tf-green-dark);
+      color: var(--tf-green-dark);
+      background: #EBF9EF;
+    }
+
+    .tb-search-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .tb-search-icon {
+      position: absolute;
+      left: 10px;
+      color: #636366;
+      pointer-events: none;
+      display: inline-flex;
+    }
+
+    .tb-search-input {
+      width: 100%;
+      height: 34px;
+      background: var(--tf-card);
+      border: 1px solid #D1D1D6;
+      border-radius: 8px;
+      padding: 0 28px 0 32px;
+      font-size: 14px;
+      color: var(--tf-text);
+      outline: none;
+    }
+
+    .tb-search-input:focus {
+      border-color: var(--tf-green);
+    }
+
+    .tb-search-clear {
+      position: absolute;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      border: none;
+      background: #C7C7CC;
+      color: #FFFFFF;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .tb-search-clear.visible {
+      display: inline-flex;
+    }
+
+    /* Active Filter Chip Bar */
+    .filter-banner {
+      background: #EBF9EF;
+      border-bottom: 1px solid #C6EBD0;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: #14532D;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .filter-banner.visible {
+      display: flex;
+    }
+
+    .filter-banner button {
+      background: none;
+      border: none;
+      color: #15803D;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Main Content Area */
+    .main-area {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--tf-card);
+    }
+
+    .scroll-pane {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    /* Sectioned List */
+    .section-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--tf-section);
+      color: #6D6D72;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 16px;
+      border-bottom: 1px solid #E5E5EA;
+    }
+
+    .record-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 28px 10px 16px;
+      border-bottom: 1px solid #E5E5EA;
+      background: var(--tf-card);
+      cursor: pointer;
+      gap: 10px;
+      transition: background 0.12s;
+    }
+
+    .record-row:active {
+      background: #F2F2F7;
+    }
+
+    .record-row-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .record-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--tf-text);
+      line-height: 1.3;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .record-fav-dot {
+      color: #F59E0B;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+
+    .record-address {
+      font-size: 13px;
+      color: #2C2C2E;
+      line-height: 1.4;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .record-meta-line {
+      font-size: 11px;
+      color: var(--tf-muted);
+      margin-top: 3px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .record-delete-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 13px;
+      background: var(--tf-danger);
+      color: #FFFFFF;
+      border: none;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Right Section Index Scrubber */
+    .index-bar {
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 2px;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .index-char {
+      font-size: 10px;
+      font-weight: 700;
+      color: #007AFF;
+      line-height: 1.35;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+
+    .index-char.active {
+      color: var(--tf-green-dark);
+      transform: scale(1.25);
+    }
+
+    /* Detail View */
+    .detail-list {
+      background: var(--tf-card);
+      padding-bottom: 28px;
+    }
+
+    .field-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid #E5E5EA;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      background: var(--tf-card);
+    }
+
+    .field-row:active {
+      background: #F5F5F7;
+    }
+
+    .field-row.field-photo {
+      display: block;
+      cursor: default;
+    }
+
+    .field-row.field-photo:active {
+      background: var(--tf-card);
+    }
+
+    .field-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--tf-label);
+      margin-bottom: 4px;
+    }
+
+    .field-value {
+      font-size: 15px;
+      color: var(--tf-text);
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .field-value.empty {
+      color: #AEAEB2;
+      font-size: 14px;
+    }
+
+    .field-subvalue {
+      font-size: 14px;
+      color: #1C1C1E;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field-chevron {
+      color: #C7C7CC;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .field-picklist-icon {
+      color: var(--tf-blue);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .field-row-triple {
+      display: grid;
+      grid-template-columns: 1.18fr 1.08fr 0.74fr;
+      border-bottom: 1px solid #E5E5EA;
+      background: var(--tf-card);
+    }
+
+    .field-cell {
+      padding: 12px 10px;
+      border-right: 1px solid #EFEFF4;
+      cursor: pointer;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .field-cell:first-child {
+      padding-left: 16px;
+    }
+
+    .field-cell:last-child {
+      border-right: none;
+      padding-right: 16px;
+    }
+
+    .field-cell:active {
+      background: #F5F5F7;
+    }
+
+    .field-cell .field-label {
+      font-size: 12px;
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+
+    .field-cell .field-value {
+      font-size: 13.5px;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      white-space: normal;
+    }
+
+    .field-cell-time {
+      display: block;
+      font-size: 11.5px;
+      color: var(--tf-muted);
+      margin-top: 1px;
+    }
+
+    /* Photo Field */
+    .photo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .photo-grid {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+
+    .photo-thumb-wrap {
+      position: relative;
+      width: 112px;
+      height: 148px;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid #E5E5EA;
+      background: #F2F2F7;
+      cursor: pointer;
+    }
+
+    .photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-add-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 17px;
+      border: 1.5px solid var(--tf-blue);
+      background: var(--tf-card);
+      color: var(--tf-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .photo-add-circle:active {
+      background: #EAF2FC;
+    }
+
+    .photo-add-area {
+      flex: 1;
+      min-width: 72px;
+      height: 148px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Tools View */
+    .tools-pane {
+      background: var(--tf-bg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tools-card {
+      background: var(--tf-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #E5E5EA;
+    }
+
+    .tools-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6D6D72;
+      padding: 10px 14px 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .tools-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-top: 1px solid #EFEFF4;
+      background: var(--tf-card);
+      width: 100%;
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+      text-align: left;
+      cursor: pointer;
+      gap: 12px;
+    }
+
+    .tools-row:active {
+      background: #F2F2F7;
+    }
+
+    .tools-row-label {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--tf-text);
+    }
+
+    .tools-row-desc {
+      font-size: 12px;
+      color: var(--tf-muted);
+      margin-top: 2px;
+    }
+
+    .tools-row.danger .tools-row-label {
+      color: var(--tf-danger);
+    }
+
+    .tools-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid #EFEFF4;
+    }
+
+    .tools-stat-cell {
+      padding: 12px 8px;
+      text-align: center;
+      border-right: 1px solid #EFEFF4;
+    }
+
+    .tools-stat-cell:last-child {
+      border-right: none;
+    }
+
+    .tools-stat-num {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--tf-green-dark);
+    }
+
+    .tools-stat-lbl {
+      font-size: 11px;
+      color: var(--tf-muted);
+      margin-top: 2px;
+    }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      background: #F9F9F9;
+      border-top: 1px solid #D1D1D6;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 0 calc(6px + var(--safe-bottom));
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .tab-item {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #8E8E93;
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+
+    .tab-item.active {
+      color: var(--tf-green);
+      font-weight: 600;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--tf-muted);
+    }
+
+    .empty-state-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--tf-subtext);
+      margin-bottom: 6px;
+    }
+
+    .empty-state-desc {
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-height: 86%;
+      background: var(--tf-card);
+      border-radius: 16px 16px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.18s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0.85; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid #E5E5EA;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FAFAFC;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--tf-text);
+    }
+
+    .modal-btn {
+      background: none;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      color: #007AFF;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .modal-btn.cancel {
+      color: #636366;
+      font-weight: 500;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tf-label);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      border: 1px solid #C7C7CC;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--tf-text);
+      outline: none;
+      background: #FFFFFF;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--tf-green);
+    }
+
+    .form-textarea {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #D1D1D6;
+      background: #F2F2F7;
+      color: var(--tf-text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .action-btn.primary {
+      background: var(--tf-green);
+      border-color: var(--tf-green-dark);
+      color: #FFFFFF;
+    }
+
+    .action-btn.danger {
+      background: #FFF1F0;
+      border-color: #FFCCC7;
+      color: var(--tf-danger);
+    }
+
+    .pick-option {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-bottom: 1px solid #EFEFF4;
+      background: var(--tf-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      color: var(--tf-text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .pick-option:active {
+      background: #F2F2F7;
+    }
+
+    .pick-check {
+      color: var(--tf-green-dark);
+      font-weight: 700;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-top {
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #FFFFFF;
+    }
+
+    .lightbox-top button {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #FFFFFF;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .lightbox-top button.lb-del {
+      background: rgba(255, 59, 48, 0.85);
+    }
+
+    .lightbox-img-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .lightbox-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      bottom: calc(70px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(28, 28, 30, 0.92);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90%;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  
+    /* Import Progress Overlay */
+    .progress-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 950;
+      padding: 24px;
+    }
+    .progress-overlay.open {
+      display: flex;
+    }
+    .progress-box {
+      width: 100%;
+      max-width: 310px;
+      background: var(--tf-card);
+      border-radius: 14px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+    .progress-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--tf-text);
+      margin-bottom: 6px;
+    }
+    .progress-sub {
+      font-size: 13px;
+      color: var(--tf-subtext);
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--tf-bg);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--tf-green);
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+    .tools-badge-pending {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(36, 196, 86, 0.12);
+      color: var(--tf-green-dark);
+      font-size: 11px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="nav-bar" id="navBar"></header>
+    <div class="list-toolbar" id="listToolbar"></div>
+    <div class="filter-banner" id="filterBanner"></div>
+    <main class="main-area" id="mainArea"></main>
+    <nav class="tab-bar" id="tabBar"></nav>
+
+    <!-- Bottom Sheet Modal -->
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal-sheet" id="modalSheet">
+        <div class="modal-header" id="modalHeader"></div>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+
+    <!-- Photo Lightbox -->
+    <div class="lightbox" id="lightbox">
+      <div class="lightbox-top">
+        <button type="button" id="lbCloseBtn">閉じる</button>
+        <span id="lbCaption" style="font-size:13px;opacity:0.85;"></span>
+        <button type="button" class="lb-del" id="lbDeleteBtn">削除</button>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lbImage" alt="店舗写真" />
+      </div>
+    </div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="photoFileInput" class="hidden-input" accept="image/*" multiple />
+    <input type="file" id="tfarcFileInput" class="hidden-input" />
+    <input type="file" id="tfDataJsonInput" class="hidden-input" />
+    <input type="file" id="csvFileInput" class="hidden-input" accept=".csv,text/csv" />
+    <input type="file" id="jsonFileInput" class="hidden-input" accept=".json,application/json" />
+    <input type="file" id="bulkPhotoInput" class="hidden-input" accept="image/*" multiple />
+
+    <div class="progress-overlay" id="progressOverlay" aria-live="polite">
+      <div class="progress-box">
+        <div class="progress-title" id="progressTitle">読み込み中...</div>
+        <div class="progress-sub" id="progressSub">しばらくお待ちください</div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. Storage Repository Layer (A: IndexedDB -> B: Supabase 差し替え口)
+       *    UIはこの StoreRepository の非同期APIのみを呼び出す設計にしています。
+       *    将来B（クラウド同期）へ移行する際は、このオブジェクトの実装だけを
+       *    Supabase等のクライアント呼び出しに差し替えるだけで完了します。
+       * ===================================================================== */
+      const DB_NAME = 'honya_meguri_db_v1';
+      const DB_VERSION = 1;
+      const STORE_RECORDS = 'records';
+      const STORE_META = 'meta';
+      const LS_FALLBACK_KEY = 'honya_meguri_fallback_v1';
+
+      const DEFAULT_CATEGORIES = ['Book cafe', '新刊書店', '複合店', '中古書店', '古書店'];
+
+      function createUUID() {
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+          return crypto.randomUUID();
+        }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+          const r = (Math.random() * 16) | 0;
+          const v = c === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+      }
+
+      function createSeedRecords() {
+        return [
+          {
+            id: createUUID(),
+            name: '！BOOKOFF 西尾下町店',
+            address: '下町神明下63, 西尾市, 愛知県, 445-0891, 日本',
+            lat: '',
+            lng: '',
+            category: '中古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '',
+            url: '',
+            createdAt: '2014/07/20 12:10:00',
+            lastVisitedAt: '2014/07/20',
+            visitCount: 1,
+            isFavorite: false,
+            updatedAt: '2014/07/20 12:10:00'
+          },
+          {
+            id: createUUID(),
+            name: '@ワンダー JG',
+            address: '〒101-0051, 東京都千代田区, 神田神保町1丁目6-5 神保町サンビルディング',
+            lat: '',
+            lng: '',
+            category: '古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '',
+            url: '',
+            createdAt: '2015/03/14 14:20:00',
+            lastVisitedAt: '2015/03/14',
+            visitCount: 1,
+            isFavorite: true,
+            updatedAt: '2015/03/14 14:20:00'
+          },
+          {
+            id: createUUID(),
+            name: '100000t alonetoco.',
+            address: '〒604-0925, 京都府京都市中京区, 上本能寺前町485',
+            lat: '',
+            lng: '',
+            category: '古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '',
+            url: '',
+            createdAt: '2016/05/04 15:45:00',
+            lastVisitedAt: '2016/05/04',
+            visitCount: 1,
+            isFavorite: true,
+            updatedAt: '2016/05/04 15:45:00'
+          },
+          {
+            id: createUUID(),
+            name: 'BiblioMania',
+            address: '栄4丁目13番20号, 名古屋市中区, 愛知県, 460-0008, 日本',
+            lat: '',
+            lng: '',
+            category: '古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '',
+            url: '',
+            createdAt: '2014/08/10 11:30:00',
+            lastVisitedAt: '2014/08/10',
+            visitCount: 1,
+            isFavorite: false,
+            updatedAt: '2014/08/10 11:30:00'
+          },
+          {
+            id: createUUID(),
+            name: 'BOOK BOY',
+            address: '東日暮里5丁目52番5号, 荒川区, 東京都, 〒116-0014, 日本',
+            lat: '',
+            lng: '',
+            category: '中古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '',
+            url: '',
+            createdAt: '2015/09/21 16:00:00',
+            lastVisitedAt: '2015/09/21',
+            visitCount: 1,
+            isFavorite: false,
+            updatedAt: '2015/09/21 16:00:00'
+          },
+          {
+            id: createUUID(),
+            name: 'Book Life',
+            address: '犬山 高見町9-4, 犬山市, 愛知県, 〒484-0081, 日本',
+            lat: '35.380614',
+            lng: '136.944346',
+            category: '中古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '店員感じ悪い',
+            url: '',
+            createdAt: '2014/07/20 13:23:28',
+            lastVisitedAt: '2014/07/20',
+            visitCount: 1,
+            isFavorite: false,
+            updatedAt: '2014/07/20 13:23:28'
+          },
+          {
+            id: createUUID(),
+            name: 'BOOK MARKET',
+            address: '弥勒寺東2丁目10番, 北名古屋市, 愛知県, 481-0031, 日本',
+            lat: '',
+            lng: '',
+            category: '中古書店',
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            memo: '',
+            url: '',
+            createdAt: '2014/07/20 15:05:00',
+            lastVisitedAt: '2014/07/20',
+            visitCount: 1,
+            isFavorite: false,
+            updatedAt: '2014/07/20 15:05:00'
+          }
+        ];
+      }
+
+      const StoreRepository = {
+        db: null,
+        mode: 'memory',
+        memRecords: [],
+        memCategories: DEFAULT_CATEGORIES.slice(),
+
+        async init() {
+          try {
+            if (typeof indexedDB !== 'undefined') {
+              this.db = await new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                  const db = e.target.result;
+                  if (!db.objectStoreNames.contains(STORE_RECORDS)) {
+                    db.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
+                  }
+                  if (!db.objectStoreNames.contains(STORE_META)) {
+                    db.createObjectStore(STORE_META, { keyPath: 'key' });
+                  }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+              });
+              this.mode = 'indexeddb';
+              const existing = await this.listRecords();
+              const cats = await this.getCategories();
+              if (!cats || cats.length === 0) {
+                await this.saveCategories(DEFAULT_CATEGORIES.slice());
+              }
+              if (existing.length === 0) {
+                const seeded = await this._getMeta('seeded');
+                if (!seeded) {
+                  await this.replaceAllRecords(createSeedRecords());
+                  await this._setMeta('seeded', true);
+                }
+              }
+              return;
+            }
+          } catch (err) {
+            // Fallback below
+          }
+
+          // localStorage / memory fallback
+          try {
+            const raw = localStorage.getItem(LS_FALLBACK_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              this.memRecords = Array.isArray(parsed.records) ? parsed.records : createSeedRecords();
+              this.memCategories = Array.isArray(parsed.categories) ? parsed.categories : DEFAULT_CATEGORIES.slice();
+              this.mode = 'localstorage';
+              return;
+            }
+          } catch (err) {
+            // Ignore storage errors in restricted iframes
+          }
+          this.memRecords = createSeedRecords();
+          this.memCategories = DEFAULT_CATEGORIES.slice();
+          this.mode = 'memory';
+        },
+
+        _persistFallback() {
+          if (this.mode === 'indexeddb') return;
+          try {
+            localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify({
+              records: this.memRecords,
+              categories: this.memCategories
+            }));
+            this.mode = 'localstorage';
+          } catch (err) {
+            // Keep in memory
+          }
+        },
+
+        async _getMeta(key) {
+          if (this.mode !== 'indexeddb') return null;
+          return new Promise((resolve) => {
+            const tx = this.db.transaction(STORE_META, 'readonly');
+            const req = tx.objectStore(STORE_META).get(key);
+            req.onsuccess = () => resolve(req.result ? req.result.value : null);
+            req.onerror = () => resolve(null);
+          });
+        },
+
+        async _setMeta(key, value) {
+          if (this.mode !== 'indexeddb') return;
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_META, 'readwrite');
+            tx.objectStore(STORE_META).put({ key, value });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+
+        async listRecords() {
+          if (this.mode !== 'indexeddb') {
+            return this.memRecords.slice();
+          }
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_RECORDS, 'readonly');
+            const req = tx.objectStore(STORE_RECORDS).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        },
+
+        async saveRecord(record) {
+          record.updatedAt = formatDateTime(new Date());
+          if (this.mode !== 'indexeddb') {
+            const idx = this.memRecords.findIndex((r) => r.id === record.id);
+            if (idx >= 0) this.memRecords[idx] = record;
+            else this.memRecords.push(record);
+            this._persistFallback();
+            return record;
+          }
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_RECORDS, 'readwrite');
+            tx.objectStore(STORE_RECORDS).put(record);
+            tx.oncomplete = () => resolve(record);
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+
+        async deleteRecord(id) {
+          if (this.mode !== 'indexeddb') {
+            this.memRecords = this.memRecords.filter((r) => r.id !== id);
+            this._persistFallback();
+            return;
+          }
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_RECORDS, 'readwrite');
+            tx.objectStore(STORE_RECORDS).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+
+        async replaceAllRecords(records) {
+          if (this.mode !== 'indexeddb') {
+            this.memRecords = records.slice();
+            this._persistFallback();
+            return;
+          }
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(STORE_RECORDS, 'readwrite');
+            const store = tx.objectStore(STORE_RECORDS);
+            store.clear();
+            records.forEach((rec) => store.put(rec));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+
+        async getCategories() {
+          if (this.mode !== 'indexeddb') return this.memCategories.slice();
+          const saved = await this._getMeta('categories');
+          return Array.isArray(saved) ? saved : DEFAULT_CATEGORIES.slice();
+        },
+
+        async saveCategories(categories) {
+          if (this.mode !== 'indexeddb') {
+            this.memCategories = categories.slice();
+            this._persistFallback();
+            return;
+          }
+          await this._setMeta('categories', categories);
+        }
+      };
+
+      /* =====================================================================
+       * 2. App State & Utilities
+       * ===================================================================== */
+      const state = {
+        records: [],
+        categories: DEFAULT_CATEGORIES.slice(),
+        activeTab: 'forms',      // 'forms' | 'favorites' | 'search' | 'tools'
+        selectedId: null,        // null = list view, string = detail view
+        editMode: false,
+        searchQuery: '',
+        globalSearchQuery: '',
+        sortBy: 'name_asc',      // 'name_asc' | 'name_desc' | 'visited_desc' | 'created_desc'
+        filterCategory: '',
+        filterFavOnly: false,
+        pendingPhotoField: null, // 'exteriorPhotos' | 'interiorPhotos'
+        lightboxState: null      // { recordId, field, index }
+      };
+
+      const elNavBar = document.getElementById('navBar');
+      const elToolbar = document.getElementById('listToolbar');
+      const elFilterBanner = document.getElementById('filterBanner');
+      const elMain = document.getElementById('mainArea');
+      const elTabBar = document.getElementById('tabBar');
+      const elModalBackdrop = document.getElementById('modalBackdrop');
+      const elModalHeader = document.getElementById('modalHeader');
+      const elModalBody = document.getElementById('modalBody');
+      const elLightbox = document.getElementById('lightbox');
+      const elLbImage = document.getElementById('lbImage');
+      const elLbCaption = document.getElementById('lbCaption');
+      const elToast = document.getElementById('toast');
+      const elPhotoInput = document.getElementById('photoFileInput');
+      const elTfarcInput = document.getElementById('tfarcFileInput');
+      const elTfDataJsonInput = document.getElementById('tfDataJsonInput');
+      const elCsvInput = document.getElementById('csvFileInput');
+      const elJsonInput = document.getElementById('jsonFileInput');
+      const elBulkPhotoInput = document.getElementById('bulkPhotoInput');
+      const elProgressOverlay = document.getElementById('progressOverlay');
+      const elProgressTitle = document.getElementById('progressTitle');
+      const elProgressSub = document.getElementById('progressSub');
+      const elProgressBar = document.getElementById('progressBar');
+
+      function showProgress(title, sub, percent) {
+        elProgressTitle.textContent = title || '読み込み中...';
+        elProgressSub.textContent = sub || '';
+        const pct = Math.max(0, Math.min(100, Number(percent) || 0));
+        elProgressBar.style.width = `${pct}%`;
+        elProgressOverlay.classList.add('open');
+      }
+
+      function hideProgress() {
+        elProgressOverlay.classList.remove('open');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => elToast.classList.remove('show'), 2600);
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function formatDateTime(d) {
+        return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      }
+
+      function formatDate(d) {
+        return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getVisitCount(rec) {
+        if (rec && typeof rec.visitCount === 'number' && !Number.isNaN(rec.visitCount)) {
+          return Math.max(0, Math.floor(rec.visitCount));
+        }
+        return rec && rec.lastVisitedAt ? 1 : 0;
+      }
+
+      function getSectionKey(name) {
+        const trimmed = (name || '').trim();
+        if (!trimmed) return '#';
+        const ch = trimmed.charAt(0);
+        if (ch === '！' || ch === '!') return '!';
+        if (ch === '＠' || ch === '@') return '@';
+        if (/[0-9０-９]/.test(ch)) return '#';
+        if (/[a-zA-Z]/.test(ch)) return ch.toUpperCase();
+        return ch;
+      }
+
+      function getFilteredSortedRecords(forGlobalSearch) {
+        const q = (forGlobalSearch ? state.globalSearchQuery : state.searchQuery).trim().toLowerCase();
+        let list = state.records.slice();
+
+        if (!forGlobalSearch) {
+          if (state.activeTab === 'favorites' || state.filterFavOnly) {
+            list = list.filter((r) => r.isFavorite);
+          }
+          if (state.filterCategory) {
+            list = list.filter((r) => r.category === state.filterCategory);
+          }
+        }
+
+        if (q) {
+          list = list.filter((r) => {
+            const hay = `${r.name} ${r.address} ${r.category} ${r.memo} ${r.url}`.toLowerCase();
+            return hay.includes(q);
+          });
+        }
+
+        list.sort((a, b) => {
+          if (state.sortBy === 'name_desc') {
+            return (b.name || '').localeCompare(a.name || '', 'ja');
+          }
+          if (state.sortBy === 'visited_desc') {
+            return (b.lastVisitedAt || '').localeCompare(a.lastVisitedAt || '');
+          }
+          if (state.sortBy === 'visits_desc') {
+            const diff = getVisitCount(b) - getVisitCount(a);
+            if (diff !== 0) return diff;
+            return (b.lastVisitedAt || '').localeCompare(a.lastVisitedAt || '');
+          }
+          if (state.sortBy === 'created_desc') {
+            return (b.createdAt || '').localeCompare(a.createdAt || '');
+          }
+          // Default: name_asc (symbols first like TapForms)
+          return (a.name || '').localeCompare(b.name || '', 'ja', { numeric: true, sensitivity: 'base' });
+        });
+
+        return list;
+      }
+
+      /* =====================================================================
+       * 3. Image Compression Helper (for lightweight IndexedDB storage)
+       * ===================================================================== */
+      function compressImageFile(file, maxDim, fileName, quality) {
+        return new Promise((resolve, reject) => {
+          const objUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (!w || !h) {
+                URL.revokeObjectURL(objUrl);
+                reject(new Error('Invalid image dimensions'));
+                return;
+              }
+              if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality || 0.76);
+              canvas.width = 0;
+              canvas.height = 0;
+              URL.revokeObjectURL(objUrl);
+              resolve({
+                id: createUUID(),
+                name: fileName || file.name || 'photo.jpg',
+                dataUrl
+              });
+            } catch (err) {
+              URL.revokeObjectURL(objUrl);
+              reject(err);
+            }
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(objUrl);
+            reject(err);
+          };
+          img.src = objUrl;
+        });
+      }
+
+      /* =====================================================================
+       * 4. SVG Icons (iOS / TapForms Style)
+       * ===================================================================== */
+      const ICONS = {
+        back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+        plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        search: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>',
+        sort: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>',
+        filter: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>',
+        starOutline: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        starFilled: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#F59E0B" stroke="#B45309" stroke-width="1.4" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        chevron: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+        picklist: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><polyline points="3 6 4.5 7.5 7 4.5"/><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/></svg>',
+        tabForms: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 19h16l-1.5-12h-13z"/><line x1="6" y1="11" x2="18" y2="11"/><line x1="5.5" y1="15" x2="18.5" y2="15"/></svg>',
+        tabStar: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        tabSearch: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>',
+        tabTools: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        prev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+        next: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>'
+      };
+
+      /* =====================================================================
+       * 5. Render Functions
+       * ===================================================================== */
+      function render() {
+        renderNavBar();
+        renderToolbar();
+        renderFilterBanner();
+        renderMain();
+        renderTabBar();
+      }
+
+      function renderNavBar() {
+        if (state.selectedId) {
+          const list = getFilteredSortedRecords(state.activeTab === 'search');
+          const idx = list.findIndex((r) => r.id === state.selectedId);
+          const rec = state.records.find((r) => r.id === state.selectedId);
+          const posText = idx >= 0 ? `${idx + 1} / ${list.length}` : `${state.records.length}`;
+          const backLabel = state.activeTab === 'favorites' ? 'よく使う項目' : state.activeTab === 'search' ? '検索' : '本屋巡り';
+
+          elNavBar.innerHTML = `
+            <div class="nav-left">
+              <button type="button" class="nav-btn" id="btnBackList">${ICONS.back}<span>${escapeHtml(backLabel)}</span></button>
+            </div>
+            <div class="nav-center">
+              <div class="nav-pager">
+                <button type="button" class="nav-pager-btn" id="btnPrevRec" ${idx <= 0 ? 'disabled' : ''} aria-label="前の店">${ICONS.prev}</button>
+                <span class="nav-title">${posText}</span>
+                <button type="button" class="nav-pager-btn" id="btnNextRec" ${idx < 0 || idx >= list.length - 1 ? 'disabled' : ''} aria-label="次の店">${ICONS.next}</button>
+              </div>
+            </div>
+            <div class="nav-right">
+              <button type="button" class="nav-icon-btn" id="btnToggleFav" aria-label="お気に入り">${rec && rec.isFavorite ? ICONS.starFilled : ICONS.starOutline}</button>
+              <button type="button" class="nav-icon-btn" id="btnRecordMenu" aria-label="メニュー">${ICONS.sort}</button>
+            </div>
+          `;
+
+          document.getElementById('btnBackList').addEventListener('click', () => {
+            state.selectedId = null;
+            render();
+          });
+          document.getElementById('btnPrevRec').addEventListener('click', () => {
+            if (idx > 0) {
+              state.selectedId = list[idx - 1].id;
+              render();
+            }
+          });
+          document.getElementById('btnNextRec').addEventListener('click', () => {
+            if (idx >= 0 && idx < list.length - 1) {
+              state.selectedId = list[idx + 1].id;
+              render();
+            }
+          });
+          document.getElementById('btnToggleFav').addEventListener('click', async () => {
+            if (!rec) return;
+            rec.isFavorite = !rec.isFavorite;
+            await StoreRepository.saveRecord(rec);
+            showToast(rec.isFavorite ? 'よく使う項目に追加しました' : 'よく使う項目から外しました');
+            render();
+          });
+          document.getElementById('btnRecordMenu').addEventListener('click', () => openRecordMenuModal(rec));
+          return;
+        }
+
+        if (state.activeTab === 'tools') {
+          elNavBar.innerHTML = `
+            <div class="nav-left"></div>
+            <div class="nav-center"><div class="nav-title">ツール</div></div>
+            <div class="nav-right"></div>
+          `;
+          return;
+        }
+
+        if (state.activeTab === 'search') {
+          const count = getFilteredSortedRecords(true).length;
+          elNavBar.innerHTML = `
+            <div class="nav-left"></div>
+            <div class="nav-center">
+              <div class="nav-title">検索</div>
+              <div class="nav-subtitle">${count} 店</div>
+            </div>
+            <div class="nav-right"></div>
+          `;
+          return;
+        }
+
+        const list = getFilteredSortedRecords(false);
+        const title = state.activeTab === 'favorites' ? 'よく使う項目' : '本屋巡り';
+        elNavBar.innerHTML = `
+          <div class="nav-left"></div>
+          <div class="nav-center">
+            <div class="nav-title">${title}</div>
+            <div class="nav-subtitle">${list.length} 店</div>
+          </div>
+          <div class="nav-right">
+            <button type="button" class="nav-btn" id="btnEditMode">${state.editMode ? '完了' : '編集'}</button>
+          </div>
+        `;
+        document.getElementById('btnEditMode').addEventListener('click', () => {
+          state.editMode = !state.editMode;
+          render();
+        });
+      }
+
+      function renderToolbar() {
+        if (state.selectedId || state.activeTab === 'tools') {
+          elToolbar.style.display = 'none';
+          return;
+        }
+        elToolbar.style.display = 'flex';
+
+        if (state.activeTab === 'search') {
+          elToolbar.innerHTML = `
+            <div class="tb-search-wrap">
+              <span class="tb-search-icon">${ICONS.search}</span>
+              <input type="search" id="globalSearchInput" class="tb-search-input" placeholder="店名・住所・メモ・店舗種別で検索..." value="${escapeHtml(state.globalSearchQuery)}" />
+              <button type="button" id="globalSearchClear" class="tb-search-clear ${state.globalSearchQuery ? 'visible' : ''}">×</button>
+            </div>
+          `;
+          const inp = document.getElementById('globalSearchInput');
+          const clr = document.getElementById('globalSearchClear');
+          inp.addEventListener('input', (e) => {
+            state.globalSearchQuery = e.target.value;
+            clr.classList.toggle('visible', !!state.globalSearchQuery);
+            renderNavBar();
+            renderMain();
+          });
+          clr.addEventListener('click', () => {
+            state.globalSearchQuery = '';
+            render();
+          });
+          return;
+        }
+
+        const hasFilter = !!(state.filterCategory || state.filterFavOnly);
+        const isCustomSort = state.sortBy !== 'name_asc';
+
+        elToolbar.innerHTML = `
+          <button type="button" class="tb-btn tb-add" id="btnAddRecord" aria-label="新しい店を追加">${ICONS.plus}</button>
+          <div class="tb-search-wrap">
+            <span class="tb-search-icon">${ICONS.search}</span>
+            <input type="search" id="listSearchInput" class="tb-search-input" placeholder="検索" value="${escapeHtml(state.searchQuery)}" />
+            <button type="button" id="listSearchClear" class="tb-search-clear ${state.searchQuery ? 'visible' : ''}">×</button>
+          </div>
+          <button type="button" class="tb-btn ${isCustomSort ? 'active-indicator' : ''}" id="btnSortSheet" aria-label="並び替え">${ICONS.sort}</button>
+          <button type="button" class="tb-btn ${hasFilter ? 'active-indicator' : ''}" id="btnFilterSheet" aria-label="フィルタ">${ICONS.filter}</button>
+        `;
+
+        document.getElementById('btnAddRecord').addEventListener('click', createNewRecord);
+        const inp = document.getElementById('listSearchInput');
+        const clr = document.getElementById('listSearchClear');
+        inp.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          clr.classList.toggle('visible', !!state.searchQuery);
+          renderNavBar();
+          renderMain();
+        });
+        clr.addEventListener('click', () => {
+          state.searchQuery = '';
+          render();
+        });
+        document.getElementById('btnSortSheet').addEventListener('click', openSortModal);
+        document.getElementById('btnFilterSheet').addEventListener('click', openFilterModal);
+      }
+
+      function renderFilterBanner() {
+        if (state.selectedId || state.activeTab === 'tools' || state.activeTab === 'search') {
+          elFilterBanner.classList.remove('visible');
+          return;
+        }
+        const parts = [];
+        if (state.filterCategory) parts.push(`店舗: ${state.filterCategory}`);
+        if (state.filterFavOnly) parts.push('お気に入りのみ');
+        if (state.sortBy !== 'name_asc') {
+          const map = {
+            name_desc: '名称（降順）',
+            visited_desc: '最終訪問日（新しい順）',
+            visits_desc: '訪問回数（多い順）',
+            created_desc: '初回登録日（新しい順）'
+          };
+          parts.push(`並替: ${map[state.sortBy]}`);
+        }
+        if (parts.length === 0) {
+          elFilterBanner.classList.remove('visible');
+          return;
+        }
+        elFilterBanner.classList.add('visible');
+        elFilterBanner.innerHTML = `
+          <span>${escapeHtml(parts.join(' / '))}</span>
+          <button type="button" id="btnResetFilters">解除</button>
+        `;
+        document.getElementById('btnResetFilters').addEventListener('click', () => {
+          state.filterCategory = '';
+          state.filterFavOnly = false;
+          state.sortBy = 'name_asc';
+          render();
+        });
+      }
+
+      function renderMain() {
+        if (state.selectedId) {
+          renderDetailView();
+          return;
+        }
+        if (state.activeTab === 'tools') {
+          renderToolsView();
+          return;
+        }
+        renderListView(state.activeTab === 'search');
+      }
+
+      function renderListView(isGlobalSearch) {
+        const list = getFilteredSortedRecords(isGlobalSearch);
+        if (list.length === 0) {
+          elMain.innerHTML = `
+            <div class="scroll-pane">
+              <div class="empty-state">
+                <div class="empty-state-title">該当する本屋がありません</div>
+                <div class="empty-state-desc">右上の検索条件を変えるか、＋ボタンから新しい本屋を登録してください。</div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const useSections = state.sortBy === 'name_asc' || state.sortBy === 'name_desc';
+        let html = '<div class="scroll-pane" id="listScrollPane">';
+        const sections = [];
+
+        if (useSections) {
+          let currentSec = null;
+          list.forEach((rec) => {
+            const sec = getSectionKey(rec.name);
+            if (sec !== currentSec) {
+              currentSec = sec;
+              sections.push(sec);
+              html += `<div class="section-header" data-sec="${escapeHtml(sec)}">${escapeHtml(sec)}</div>`;
+            }
+            html += buildRecordRowHtml(rec);
+          });
+        } else {
+          list.forEach((rec) => {
+            html += buildRecordRowHtml(rec);
+          });
+        }
+        html += '</div>';
+
+        if (useSections && sections.length > 1) {
+          html += '<div class="index-bar" id="indexBar">';
+          sections.forEach((sec) => {
+            html += `<div class="index-char" data-jump="${escapeHtml(sec)}">${escapeHtml(sec)}</div>`;
+          });
+          html += '</div>';
+        }
+
+        elMain.innerHTML = html;
+
+        // Row click / delete handlers
+        elMain.querySelectorAll('.record-row').forEach((row) => {
+          row.addEventListener('click', (e) => {
+            if (e.target.closest('.record-delete-btn')) return;
+            state.selectedId = row.dataset.id;
+            state.editMode = false;
+            render();
+          });
+        });
+
+        elMain.querySelectorAll('.record-delete-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.delId;
+            const target = state.records.find((r) => r.id === id);
+            if (!target) return;
+            openConfirmModal(
+              '店を削除',
+              `「${target.name || '(名称なし)'}」を削除しますか？`,
+              '削除する',
+              async () => {
+                await StoreRepository.deleteRecord(id);
+                state.records = await StoreRepository.listRecords();
+                showToast('削除しました');
+                render();
+              }
+            );
+          });
+        });
+
+        // Index scrubber (tap + drag)
+        const indexBar = document.getElementById('indexBar');
+        const scrollPane = document.getElementById('listScrollPane');
+        if (indexBar && scrollPane) {
+          const jumpToClientY = (clientY) => {
+            const el = document.elementFromPoint(indexBar.getBoundingClientRect().left + 6, clientY);
+            if (el && el.dataset && el.dataset.jump) {
+              const targetSec = scrollPane.querySelector(`.section-header[data-sec="${CSS.escape(el.dataset.jump)}"]`);
+              if (targetSec) {
+                scrollPane.scrollTop = targetSec.offsetTop;
+              }
+            }
+          };
+          indexBar.addEventListener('pointerdown', (e) => {
+            indexBar.setPointerCapture(e.pointerId);
+            jumpToClientY(e.clientY);
+          });
+          indexBar.addEventListener('pointermove', (e) => {
+            if (e.buttons > 0 || e.pressure > 0) {
+              jumpToClientY(e.clientY);
+            }
+          });
+        }
+      }
+
+      function buildRecordRowHtml(rec) {
+        const photoCount = (rec.exteriorPhotos ? rec.exteriorPhotos.length : 0) + (rec.interiorPhotos ? rec.interiorPhotos.length : 0);
+        const metaParts = [];
+        const visits = getVisitCount(rec);
+        if (rec.category) metaParts.push(rec.category);
+        if (rec.lastVisitedAt) metaParts.push(`最終訪問 ${rec.lastVisitedAt}`);
+        metaParts.push(`訪問 ${visits}回`);
+        if (photoCount > 0) metaParts.push(`写真 ${photoCount}枚`);
+
+        return `
+          <div class="record-row" data-id="${escapeHtml(rec.id)}">
+            ${state.editMode ? `<button type="button" class="record-delete-btn" data-del-id="${escapeHtml(rec.id)}" aria-label="削除">−</button>` : ''}
+            <div class="record-row-body">
+              <div class="record-name">
+                ${rec.isFavorite ? '<span class="record-fav-dot">★</span>' : ''}
+                <span>${escapeHtml(rec.name || '(名称未設定)')}</span>
+              </div>
+              <div class="record-address">${escapeHtml(rec.address || '所在地未設定')}</div>
+              ${metaParts.length ? `<div class="record-meta-line">${escapeHtml(metaParts.join(' ・ '))}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDetailView() {
+        const rec = state.records.find((r) => r.id === state.selectedId);
+        if (!rec) {
+          state.selectedId = null;
+          render();
+          return;
+        }
+
+        const coordText = (rec.lat && rec.lng) ? `${rec.lat}, ${rec.lng}` : '';
+
+        elMain.innerHTML = `
+          <div class="scroll-pane" id="detailScrollPane">
+            <div class="detail-list">
+              <div class="field-row" data-edit="name">
+                <div class="field-content">
+                  <div class="field-label">名称</div>
+                  <div class="field-value ${rec.name ? '' : 'empty'}">${escapeHtml(rec.name || 'タップして入力')}</div>
+                </div>
+                <span class="field-chevron">${ICONS.chevron}</span>
+              </div>
+
+              <div class="field-row" data-edit="location">
+                <div class="field-content">
+                  <div class="field-label">所在地</div>
+                  <div class="field-value ${rec.address ? '' : 'empty'}">${escapeHtml(rec.address || 'タップして住所・現在地を設定')}</div>
+                  ${coordText ? `<div class="field-subvalue">${escapeHtml(coordText)}</div>` : ''}
+                </div>
+                <span class="field-chevron">${ICONS.chevron}</span>
+              </div>
+
+              <div class="field-row" data-edit="category">
+                <div class="field-content">
+                  <div class="field-label">店舗</div>
+                  <div class="field-value ${rec.category ? '' : 'empty'}">${escapeHtml(rec.category || '選択してください')}</div>
+                </div>
+                <span class="field-picklist-icon">${ICONS.picklist}</span>
+              </div>
+
+              <div class="field-row field-photo">
+                <div class="photo-header">
+                  <div class="field-label" style="margin:0;">外観</div>
+                  ${(!rec.exteriorPhotos || rec.exteriorPhotos.length === 0) ? `<button type="button" class="photo-add-circle" data-add-photo="exteriorPhotos" aria-label="外観写真を追加">${ICONS.plus}</button>` : ''}
+                </div>
+                ${renderPhotoStripHtml(rec.exteriorPhotos || [], 'exteriorPhotos')}
+              </div>
+
+              <div class="field-row field-photo">
+                <div class="photo-header">
+                  <div class="field-label" style="margin:0;">内観</div>
+                  ${(!rec.interiorPhotos || rec.interiorPhotos.length === 0) ? `<button type="button" class="photo-add-circle" data-add-photo="interiorPhotos" aria-label="内観写真を追加">${ICONS.plus}</button>` : ''}
+                </div>
+                ${renderPhotoStripHtml(rec.interiorPhotos || [], 'interiorPhotos')}
+              </div>
+
+              <div class="field-row" data-edit="memo">
+                <div class="field-content">
+                  <div class="field-label">メモ</div>
+                  <div class="field-value ${rec.memo ? '' : 'empty'}">${escapeHtml(rec.memo || 'タップしてメモを入力')}</div>
+                </div>
+                <span class="field-chevron">${ICONS.chevron}</span>
+              </div>
+
+              <div class="field-row" data-edit="url">
+                <div class="field-content">
+                  <div class="field-label">関連HP</div>
+                  <div class="field-value ${rec.url ? '' : 'empty'}">${escapeHtml(rec.url || 'タップしてURLを入力')}</div>
+                </div>
+                <span class="field-chevron">${ICONS.chevron}</span>
+              </div>
+
+              <div class="field-row-triple">
+                <div class="field-cell" data-edit="createdAt">
+                  <div class="field-label">初回登録日</div>
+                  <div class="field-value ${rec.createdAt ? '' : 'empty'}">${formatCreatedCellHtml(rec.createdAt)}</div>
+                </div>
+                <div class="field-cell" data-edit="lastVisitedAt">
+                  <div class="field-label">最終訪問日</div>
+                  <div class="field-value ${rec.lastVisitedAt ? '' : 'empty'}">${escapeHtml(rec.lastVisitedAt || '未設定')}</div>
+                </div>
+                <div class="field-cell" data-edit="visitCount">
+                  <div class="field-label">訪問回数</div>
+                  <div class="field-value">${getVisitCount(rec)} 回</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        elMain.querySelectorAll('[data-edit]').forEach((row) => {
+          row.addEventListener('click', () => openFieldEditor(rec, row.dataset.edit));
+        });
+
+        elMain.querySelectorAll('[data-add-photo]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.pendingPhotoField = btn.dataset.addPhoto;
+            elPhotoInput.value = '';
+            elPhotoInput.click();
+          });
+        });
+
+        elMain.querySelectorAll('.photo-thumb-wrap').forEach((thumb) => {
+          thumb.addEventListener('click', () => {
+            openLightbox(rec.id, thumb.dataset.photoField, Number(thumb.dataset.photoIdx));
+          });
+        });
+
+        // Horizontal swipe between records
+        const pane = document.getElementById('detailScrollPane');
+        let startX = 0;
+        let startY = 0;
+        pane.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        pane.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+          if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+            const list = getFilteredSortedRecords(state.activeTab === 'search');
+            const idx = list.findIndex((r) => r.id === state.selectedId);
+            if (dx < 0 && idx >= 0 && idx < list.length - 1) {
+              state.selectedId = list[idx + 1].id;
+              render();
+            } else if (dx > 0 && idx > 0) {
+              state.selectedId = list[idx - 1].id;
+              render();
+            }
+          }
+        }, { passive: true });
+      }
+
+      function formatCreatedCellHtml(createdAt) {
+        if (!createdAt) return '未設定';
+        const parts = String(createdAt).trim().split(/\s+/);
+        if (parts.length >= 2) {
+          return `${escapeHtml(parts[0])}<span class="field-cell-time">${escapeHtml(parts[1])}</span>`;
+        }
+        return escapeHtml(createdAt);
+      }
+
+      function renderPhotoStripHtml(photos, fieldName) {
+        if (!photos || photos.length === 0) return '';
+        let html = '<div class="photo-grid">';
+        photos.forEach((p, idx) => {
+          html += `
+            <div class="photo-thumb-wrap" data-photo-field="${fieldName}" data-photo-idx="${idx}">
+              <img src="${p.dataUrl}" alt="${escapeHtml(p.name || '写真')}" />
+            </div>
+          `;
+        });
+        html += `
+          <div class="photo-add-area">
+            <button type="button" class="photo-add-circle" data-add-photo="${fieldName}" aria-label="写真を追加">${ICONS.plus}</button>
+          </div>
+        `;
+        html += '</div>';
+        return html;
+      }
+
+      function renderToolsView() {
+        const totalPhotos = state.records.reduce((acc, r) => {
+          return acc + (r.exteriorPhotos ? r.exteriorPhotos.length : 0) + (r.interiorPhotos ? r.interiorPhotos.length : 0);
+        }, 0);
+        const pendingPhotoCount = state.records.reduce((acc, r) => {
+          return acc + (Array.isArray(r.pendingExteriorNames) ? r.pendingExteriorNames.length : 0)
+                     + (Array.isArray(r.pendingInteriorNames) ? r.pendingInteriorNames.length : 0);
+        }, 0);
+        const favCount = state.records.filter((r) => r.isFavorite).length;
+        const modeLabel = StoreRepository.mode === 'indexeddb' ? 'IndexedDB（端末内永続）' : StoreRepository.mode === 'localstorage' ? 'LocalStorage' : 'メモリ（一時）';
+
+        elMain.innerHTML = `
+          <div class="scroll-pane">
+            <div class="tools-pane">
+              <div class="tools-card">
+                <div class="tools-card-title">データベース状況（保存先: ${escapeHtml(modeLabel)}）</div>
+                <div class="tools-stat-grid">
+                  <div class="tools-stat-cell">
+                    <div class="tools-stat-num">${state.records.length}</div>
+                    <div class="tools-stat-lbl">店</div>
+                  </div>
+                  <div class="tools-stat-cell">
+                    <div class="tools-stat-num">${favCount}</div>
+                    <div class="tools-stat-lbl">お気に入り</div>
+                  </div>
+                  <div class="tools-stat-cell">
+                    <div class="tools-stat-num">${totalPhotos}</div>
+                    <div class="tools-stat-lbl">保存写真</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tools-card">
+                <div class="tools-card-title">TapFormsからの移行</div>
+                <button type="button" class="tools-row" id="btnImportTfarc">
+                  <div>
+                    <div class="tools-row-label">TapForms .tfarc を直接取り込む（推奨）</div>
+                    <div class="tools-row-desc">100MB超でも省メモリで1枚ずつ圧縮し、店データと写真を一括移行</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+                <button type="button" class="tools-row" id="btnImportTfDataJson">
+                  <div>
+                    <div class="tools-row-label">TapForms data.json を取り込む</div>
+                    <div class="tools-row-desc">.tfarc を解凍した data.json から全店データ・カテゴリを一括登録</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+                <button type="button" class="tools-row" id="btnBulkPhotos">
+                  <div>
+                    <div class="tools-row-label">書き出し写真をファイル名で紐付け</div>
+                    <div class="tools-row-desc">data.json / CSV 取り込み後、写真を選択して自動紐付け（複数回に分けてOK）</div>
+                    ${pendingPhotoCount > 0 ? `<span class="tools-badge-pending">未紐付けの写真参照: ${pendingPhotoCount}枚</span>` : ''}
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+                <button type="button" class="tools-row" id="btnImportCsv">
+                  <div>
+                    <div class="tools-row-label">TapForms CSVを取り込む</div>
+                    <div class="tools-row-desc">CSV形式から名称・所在地・店舗・メモ・日付を一括登録</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+              </div>
+
+              <div class="tools-card">
+                <div class="tools-card-title">バックアップ / クラウド（B）移行用データ</div>
+                <button type="button" class="tools-row" id="btnExportJson">
+                  <div>
+                    <div class="tools-row-label">JSONバックアップを書き出す</div>
+                    <div class="tools-row-desc">全店舗データ＋写真＋UUIDを1ファイルで保存（iCloud Drive保存推奨）</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+                <button type="button" class="tools-row" id="btnImportJson">
+                  <div>
+                    <div class="tools-row-label">JSONバックアップから復元</div>
+                    <div class="tools-row-desc">書き出したバックアップファイルを読み込み</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+              </div>
+
+              <div class="tools-card">
+                <div class="tools-card-title">カスタマイズ・管理</div>
+                <button type="button" class="tools-row" id="btnManageCats">
+                  <div>
+                    <div class="tools-row-label">「店舗」選択リストを編集</div>
+                    <div class="tools-row-desc">${escapeHtml(state.categories.join(' / '))}</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+                <button type="button" class="tools-row danger" id="btnResetSample">
+                  <div>
+                    <div class="tools-row-label">サンプルデータに初期化</div>
+                    <div class="tools-row-desc">現在のデータを初期の7件に戻します</div>
+                  </div>
+                  <span class="field-chevron">${ICONS.chevron}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('btnImportTfarc').addEventListener('click', () => {
+          elTfarcInput.value = '';
+          elTfarcInput.click();
+        });
+        document.getElementById('btnImportTfDataJson').addEventListener('click', () => {
+          elTfDataJsonInput.value = '';
+          elTfDataJsonInput.click();
+        });
+        document.getElementById('btnImportCsv').addEventListener('click', () => {
+          elCsvInput.value = '';
+          elCsvInput.click();
+        });
+        document.getElementById('btnBulkPhotos').addEventListener('click', () => {
+          elBulkPhotoInput.value = '';
+          elBulkPhotoInput.click();
+        });
+        document.getElementById('btnExportJson').addEventListener('click', exportBackupJson);
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          elJsonInput.value = '';
+          elJsonInput.click();
+        });
+        document.getElementById('btnManageCats').addEventListener('click', openCategoryManagerModal);
+        document.getElementById('btnResetSample').addEventListener('click', () => {
+          openConfirmModal(
+            'サンプルデータに初期化',
+            '現在のデータをすべて消去し、初期サンプル7件に戻します。よろしいですか？',
+            '初期化する',
+            async () => {
+              await StoreRepository.replaceAllRecords(createSeedRecords());
+              await StoreRepository.saveCategories(DEFAULT_CATEGORIES.slice());
+              state.records = await StoreRepository.listRecords();
+              state.categories = await StoreRepository.getCategories();
+              showToast('サンプルデータに戻しました');
+              render();
+            }
+          );
+        });
+      }
+
+      function renderTabBar() {
+        const tabs = [
+          { id: 'forms', label: 'ホーム', icon: ICONS.tabForms },
+          { id: 'favorites', label: 'よく使う項目', icon: ICONS.tabStar },
+          { id: 'search', label: '検索', icon: ICONS.tabSearch },
+          { id: 'tools', label: 'ツール', icon: ICONS.tabTools }
+        ];
+
+        elTabBar.innerHTML = tabs.map((t) => `
+          <button type="button" class="tab-item ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">
+            ${t.icon}
+            <span>${t.label}</span>
+          </button>
+        `).join('');
+
+        elTabBar.querySelectorAll('.tab-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextTab = btn.dataset.tab;
+            if (state.activeTab === nextTab && state.selectedId) {
+              state.selectedId = null;
+            } else {
+              state.activeTab = nextTab;
+              state.selectedId = null;
+              state.editMode = false;
+            }
+            render();
+          });
+        });
+      }
+
+      /* =====================================================================
+       * 6. Record Actions & Field Editors (Bottom Sheets)
+       * ===================================================================== */
+      async function createNewRecord() {
+        const now = new Date();
+        const rec = {
+          id: createUUID(),
+          name: '',
+          address: '',
+          lat: '',
+          lng: '',
+          category: state.categories[0] || '中古書店',
+          exteriorPhotos: [],
+          interiorPhotos: [],
+          memo: '',
+          url: '',
+          createdAt: formatDateTime(now),
+          lastVisitedAt: formatDate(now),
+          visitCount: 1,
+          isFavorite: state.activeTab === 'favorites',
+          updatedAt: formatDateTime(now)
+        };
+        await StoreRepository.saveRecord(rec);
+        state.records = await StoreRepository.listRecords();
+        state.selectedId = rec.id;
+        render();
+        openFieldEditor(rec, 'name');
+      }
+
+      function openModal(title, rightBtnLabel, onSave, bodyHtml) {
+        elModalHeader.innerHTML = `
+          <button type="button" class="modal-btn cancel" id="modalCancelBtn">キャンセル</button>
+          <div class="modal-title">${escapeHtml(title)}</div>
+          ${rightBtnLabel ? `<button type="button" class="modal-btn" id="modalSaveBtn">${escapeHtml(rightBtnLabel)}</button>` : '<span style="width:60px;"></span>'}
+        `;
+        elModalBody.innerHTML = bodyHtml;
+        elModalBackdrop.classList.add('open');
+
+        document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+        if (rightBtnLabel && onSave) {
+          document.getElementById('modalSaveBtn').addEventListener('click', async () => {
+            await onSave();
+            closeModal();
+          });
+        }
+      }
+
+      function closeModal() {
+        elModalBackdrop.classList.remove('open');
+      }
+
+      elModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === elModalBackdrop) closeModal();
+      });
+
+      function openFieldEditor(rec, field) {
+        if (field === 'name') {
+          openModal('名称を編集', '保存', async () => {
+            rec.name = document.getElementById('edName').value.trim();
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            render();
+          }, `
+            <div>
+              <label class="form-label" for="edName">店舗名称</label>
+              <input type="text" id="edName" class="form-input" value="${escapeHtml(rec.name)}" placeholder="例：Book Life" />
+            </div>
+          `);
+          setTimeout(() => document.getElementById('edName').focus(), 50);
+          return;
+        }
+
+        if (field === 'location') {
+          const mapsHref = (rec.lat && rec.lng)
+            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.lat + ',' + rec.lng)}`
+            : rec.address
+              ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.address)}`
+              : '';
+
+          openModal('所在地を編集', '保存', async () => {
+            rec.address = document.getElementById('edAddress').value.trim();
+            rec.lat = document.getElementById('edLat').value.trim();
+            rec.lng = document.getElementById('edLng').value.trim();
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            render();
+          }, `
+            <div>
+              <label class="form-label" for="edAddress">住所</label>
+              <textarea id="edAddress" class="form-textarea" style="min-height:76px;" placeholder="例：犬山 高見町9-4, 犬山市, 愛知県">${escapeHtml(rec.address)}</textarea>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label class="form-label" for="edLat">緯度 (Latitude)</label>
+                <input type="text" id="edLat" class="form-input" inputmode="decimal" value="${escapeHtml(rec.lat)}" placeholder="35.380614" />
+              </div>
+              <div>
+                <label class="form-label" for="edLng">経度 (Longitude)</label>
+                <input type="text" id="edLng" class="form-input" inputmode="decimal" value="${escapeHtml(rec.lng)}" placeholder="136.944346" />
+              </div>
+            </div>
+            <button type="button" class="action-btn primary" id="btnGetGeo">現在地の緯度・経度を取得</button>
+            ${mapsHref ? `<a class="action-btn" href="${mapsHref}" target="_blank" rel="noopener noreferrer">Googleマップで場所を開く</a>` : ''}
+          `);
+
+          document.getElementById('btnGetGeo').addEventListener('click', () => {
+            if (!navigator.geolocation) {
+              showToast('このブラウザでは位置情報を取得できません');
+              return;
+            }
+            const btn = document.getElementById('btnGetGeo');
+            btn.textContent = '取得中...';
+            btn.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                document.getElementById('edLat').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('edLng').value = pos.coords.longitude.toFixed(6);
+                btn.textContent = '現在地の緯度・経度を取得';
+                btn.disabled = false;
+                showToast('現在地を取得しました');
+              },
+              () => {
+                btn.textContent = '現在地の緯度・経度を取得';
+                btn.disabled = false;
+                showToast('位置情報の取得が許可されませんでした');
+              },
+              { enableHighAccuracy: true, timeout: 10000 }
+            );
+          });
+          return;
+        }
+
+        if (field === 'category') {
+          const optsHtml = state.categories.map((cat) => `
+            <button type="button" class="pick-option" data-pick-cat="${escapeHtml(cat)}">
+              <span>${escapeHtml(cat)}</span>
+              <span class="pick-check">${rec.category === cat ? '✓' : ''}</span>
+            </button>
+          `).join('');
+
+          openModal('店舗を選択', '', null, `
+            <div style="margin:-16px -16px 8px;border-bottom:1px solid #E5E5EA;">
+              ${optsHtml}
+            </div>
+            <div style="display:flex;gap:8px;padding-top:4px;">
+              <input type="text" id="edNewCat" class="form-input" placeholder="新しい店舗種別を追加..." />
+              <button type="button" class="action-btn primary" id="btnAddNewCat" style="width:auto;white-space:nowrap;">追加</button>
+            </div>
+          `);
+
+          elModalBody.querySelectorAll('[data-pick-cat]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              rec.category = btn.dataset.pickCat;
+              await StoreRepository.saveRecord(rec);
+              state.records = await StoreRepository.listRecords();
+              closeModal();
+              render();
+            });
+          });
+
+          document.getElementById('btnAddNewCat').addEventListener('click', async () => {
+            const val = document.getElementById('edNewCat').value.trim();
+            if (!val) return;
+            if (!state.categories.includes(val)) {
+              state.categories.push(val);
+              await StoreRepository.saveCategories(state.categories);
+            }
+            rec.category = val;
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            closeModal();
+            render();
+          });
+          return;
+        }
+
+        if (field === 'memo') {
+          openModal('メモを編集', '保存', async () => {
+            rec.memo = document.getElementById('edMemo').value;
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            render();
+          }, `
+            <textarea id="edMemo" class="form-textarea" placeholder="品揃え・雰囲気・駐車場など">${escapeHtml(rec.memo)}</textarea>
+          `);
+          setTimeout(() => document.getElementById('edMemo').focus(), 50);
+          return;
+        }
+
+        if (field === 'url') {
+          const validUrl = rec.url && /^https?:\/\//i.test(rec.url) ? rec.url : (rec.url ? 'https://' + rec.url : '');
+          openModal('関連HPを編集', '保存', async () => {
+            rec.url = document.getElementById('edUrl').value.trim();
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            render();
+          }, `
+            <div>
+              <label class="form-label" for="edUrl">URL</label>
+              <input type="url" id="edUrl" class="form-input" value="${escapeHtml(rec.url)}" placeholder="https://example.com" />
+            </div>
+            ${validUrl ? `<a class="action-btn" href="${escapeHtml(validUrl)}" target="_blank" rel="noopener noreferrer">ブラウザでサイトを開く</a>` : ''}
+          `);
+          return;
+        }
+
+        if (field === 'createdAt') {
+          openModal('初回登録日を編集', '保存', async () => {
+            rec.createdAt = document.getElementById('edCreatedAt').value.trim();
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            render();
+          }, `
+            <div>
+              <label class="form-label" for="edCreatedAt">日時 (YYYY/MM/DD HH:mm:ss)</label>
+              <input type="text" id="edCreatedAt" class="form-input" value="${escapeHtml(rec.createdAt)}" />
+            </div>
+            <button type="button" class="action-btn" id="btnNowCreated">現在日時をセット</button>
+          `);
+          document.getElementById('btnNowCreated').addEventListener('click', () => {
+            document.getElementById('edCreatedAt').value = formatDateTime(new Date());
+          });
+          return;
+        }
+
+        if (field === 'lastVisitedAt') {
+          const prevDate = rec.lastVisitedAt || '';
+          const isoDate = prevDate.replace(/\//g, '-').slice(0, 10);
+          openModal('最終訪問日を編集', '保存', async () => {
+            const v = document.getElementById('edVisited').value;
+            const nextDate = v ? v.replace(/-/g, '/') : '';
+            const shouldInc = document.getElementById('edAutoIncVisits').checked;
+            rec.lastVisitedAt = nextDate;
+            let incremented = false;
+            if (shouldInc && nextDate && nextDate !== prevDate) {
+              rec.visitCount = getVisitCount(rec) + 1;
+              incremented = true;
+            }
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            if (incremented) {
+              showToast(`最終訪問日を更新（訪問回数: ${rec.visitCount}回）`);
+            }
+            render();
+          }, `
+            <div>
+              <label class="form-label" for="edVisited">訪問日</label>
+              <input type="date" id="edVisited" class="form-input" value="${escapeHtml(isoDate)}" />
+            </div>
+            <label style="display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0;cursor:pointer;color:#2C2C2E;">
+              <input type="checkbox" id="edAutoIncVisits" checked style="width:18px;height:18px;" />
+              <span>日付を変更したら訪問回数を自動で +1 する（現在 ${getVisitCount(rec)}回）</span>
+            </label>
+            <button type="button" class="action-btn primary" id="btnTodayVisited">今日をセット</button>
+          `);
+          document.getElementById('btnTodayVisited').addEventListener('click', () => {
+            const d = new Date();
+            document.getElementById('edVisited').value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+          });
+          return;
+        }
+
+        if (field === 'visitCount') {
+          const curCount = getVisitCount(rec);
+          openModal('訪問回数を修正', '保存', async () => {
+            const raw = parseInt(document.getElementById('edVisitCount').value, 10);
+            rec.visitCount = Number.isNaN(raw) ? 0 : Math.max(0, raw);
+            await StoreRepository.saveRecord(rec);
+            state.records = await StoreRepository.listRecords();
+            showToast(`訪問回数を ${rec.visitCount} 回に修正しました`);
+            render();
+          }, `
+            <div>
+              <label class="form-label" for="edVisitCount">訪問回数（回）</label>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button type="button" class="action-btn" id="btnVisitDec" style="width:52px;font-size:20px;padding:8px 0;">−</button>
+                <input type="number" id="edVisitCount" class="form-input" min="0" step="1" inputmode="numeric" value="${curCount}" style="text-align:center;font-size:18px;font-weight:700;" />
+                <button type="button" class="action-btn" id="btnVisitInc" style="width:52px;font-size:20px;padding:8px 0;">＋</button>
+              </div>
+            </div>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#6D6D72;">最終訪問日を更新すると自動で1回増えます。押し間違いや過去の訪問回数の調整はこちらから自由に変更できます。</p>
+          `);
+          document.getElementById('btnVisitDec').addEventListener('click', () => {
+            const inp = document.getElementById('edVisitCount');
+            const v = parseInt(inp.value, 10);
+            inp.value = Math.max(0, (Number.isNaN(v) ? 0 : v) - 1);
+          });
+          document.getElementById('btnVisitInc').addEventListener('click', () => {
+            const inp = document.getElementById('edVisitCount');
+            const v = parseInt(inp.value, 10);
+            inp.value = Math.max(0, (Number.isNaN(v) ? 0 : v) + 1);
+          });
+        }
+      }
+
+      function openSortModal() {
+        const items = [
+          { id: 'name_asc', label: '名称（昇順：TapForms標準）' },
+          { id: 'name_desc', label: '名称（降順）' },
+          { id: 'visited_desc', label: '最終訪問日（新しい順）' },
+          { id: 'visits_desc', label: '訪問回数（多い順）' },
+          { id: 'created_desc', label: '初回登録日（新しい順）' }
+        ];
+        openModal('並び替え', '', null, `
+          <div style="margin:-16px;">
+            ${items.map((it) => `
+              <button type="button" class="pick-option" data-sort="${it.id}">
+                <span>${it.label}</span>
+                <span class="pick-check">${state.sortBy === it.id ? '✓' : ''}</span>
+              </button>
+            `).join('')}
+          </div>
+        `);
+        elModalBody.querySelectorAll('[data-sort]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.sortBy = btn.dataset.sort;
+            closeModal();
+            render();
+          });
+        });
+      }
+
+      function openFilterModal() {
+        openModal('絞り込み', '適用', () => {
+          state.filterCategory = document.getElementById('fltCat').value;
+          state.filterFavOnly = document.getElementById('fltFav').checked;
+          render();
+        }, `
+          <div>
+            <label class="form-label" for="fltCat">店舗種別</label>
+            <select id="fltCat" class="form-input">
+              <option value="">すべて表示</option>
+              ${state.categories.map((c) => `<option value="${escapeHtml(c)}" ${state.filterCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+            </select>
+          </div>
+          <label style="display:flex;align-items:center;gap:10px;font-size:15px;padding:6px 0;cursor:pointer;">
+            <input type="checkbox" id="fltFav" ${state.filterFavOnly ? 'checked' : ''} style="width:18px;height:18px;" />
+            <span>お気に入り（★）のみ表示</span>
+          </label>
+          <button type="button" class="action-btn" id="btnClearFlt">条件をクリア</button>
+        `);
+        document.getElementById('btnClearFlt').addEventListener('click', () => {
+          state.filterCategory = '';
+          state.filterFavOnly = false;
+          closeModal();
+          render();
+        });
+      }
+
+      function openRecordMenuModal(rec) {
+        if (!rec) return;
+        const mapsHref = (rec.lat && rec.lng)
+          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.lat + ',' + rec.lng)}`
+          : rec.address
+            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rec.address)}`
+            : '';
+
+        openModal('店の操作', '', null, `
+          ${mapsHref ? `<a class="action-btn" href="${mapsHref}" target="_blank" rel="noopener noreferrer">地図アプリで場所を開く</a>` : ''}
+          <button type="button" class="action-btn" id="btnSetVisitedToday">最終訪問日を今日に更新</button>
+          <button type="button" class="action-btn" id="btnDuplicateRec">この店を複製</button>
+          <button type="button" class="action-btn danger" id="btnDeleteRecFromMenu">この店を削除</button>
+        `);
+
+        document.getElementById('btnSetVisitedToday').addEventListener('click', async () => {
+          rec.lastVisitedAt = formatDate(new Date());
+          rec.visitCount = getVisitCount(rec) + 1;
+          await StoreRepository.saveRecord(rec);
+          state.records = await StoreRepository.listRecords();
+          closeModal();
+          showToast(`最終訪問日を今日に更新（訪問回数: ${rec.visitCount}回）`);
+          render();
+        });
+
+        document.getElementById('btnDuplicateRec').addEventListener('click', async () => {
+          const copy = JSON.parse(JSON.stringify(rec));
+          copy.id = createUUID();
+          copy.name = (copy.name || '') + ' (コピー)';
+          copy.createdAt = formatDateTime(new Date());
+          await StoreRepository.saveRecord(copy);
+          state.records = await StoreRepository.listRecords();
+          state.selectedId = copy.id;
+          closeModal();
+          showToast('店を複製しました');
+          render();
+        });
+
+        document.getElementById('btnDeleteRecFromMenu').addEventListener('click', () => {
+          closeModal();
+          openConfirmModal(
+            '店を削除',
+            `「${rec.name || '(名称なし)'}」を削除しますか？`,
+            '削除する',
+            async () => {
+              await StoreRepository.deleteRecord(rec.id);
+              state.records = await StoreRepository.listRecords();
+              state.selectedId = null;
+              showToast('削除しました');
+              render();
+            }
+          );
+        });
+      }
+
+      function openCategoryManagerModal() {
+        const renderCatBody = () => {
+          elModalBody.innerHTML = `
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="mgrNewCat" class="form-input" placeholder="新しい店舗種別..." />
+              <button type="button" class="action-btn primary" id="mgrAddCatBtn" style="width:auto;white-space:nowrap;">追加</button>
+            </div>
+            <div style="margin:0 -16px -16px;border-top:1px solid #E5E5EA;">
+              ${state.categories.map((c, idx) => `
+                <div class="pick-option" style="cursor:default;">
+                  <span>${escapeHtml(c)}</span>
+                  <button type="button" data-rm-cat="${idx}" style="border:none;background:none;color:#FF3B30;font-size:13px;font-weight:600;cursor:pointer;">削除</button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          document.getElementById('mgrAddCatBtn').addEventListener('click', async () => {
+            const v = document.getElementById('mgrNewCat').value.trim();
+            if (!v || state.categories.includes(v)) return;
+            state.categories.push(v);
+            await StoreRepository.saveCategories(state.categories);
+            renderCatBody();
+            render();
+          });
+          elModalBody.querySelectorAll('[data-rm-cat]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              state.categories.splice(Number(btn.dataset.rmCat), 1);
+              await StoreRepository.saveCategories(state.categories);
+              renderCatBody();
+              render();
+            });
+          });
+        };
+
+        openModal('店舗リストを編集', '', null, '');
+        renderCatBody();
+      }
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        openModal(title, '', null, `
+          <p style="margin:0;font-size:14px;line-height:1.5;color:#2C2C2E;">${escapeHtml(message)}</p>
+          <button type="button" class="action-btn danger" id="btnConfirmOk">${escapeHtml(confirmLabel)}</button>
+        `);
+        document.getElementById('btnConfirmOk').addEventListener('click', async () => {
+          closeModal();
+          await onConfirm();
+        });
+      }
+
+      /* =====================================================================
+       * 7. Photo Upload & Lightbox
+       * ===================================================================== */
+      elPhotoInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length || !state.selectedId || !state.pendingPhotoField) return;
+        const rec = state.records.find((r) => r.id === state.selectedId);
+        if (!rec) return;
+
+        showToast('写真を最適化して保存中...');
+        try {
+          if (!Array.isArray(rec[state.pendingPhotoField])) {
+            rec[state.pendingPhotoField] = [];
+          }
+          for (const f of files) {
+            const compressed = await compressImageFile(f, 1024);
+            rec[state.pendingPhotoField].push(compressed);
+          }
+          await StoreRepository.saveRecord(rec);
+          state.records = await StoreRepository.listRecords();
+          showToast(`${files.length}枚の写真を追加しました`);
+          render();
+        } catch (err) {
+          showToast('写真の読み込みに失敗しました');
+        }
+      });
+
+      function openLightbox(recordId, field, index) {
+        const rec = state.records.find((r) => r.id === recordId);
+        if (!rec || !rec[field] || !rec[field][index]) return;
+        state.lightboxState = { recordId, field, index };
+        const photo = rec[field][index];
+        elLbImage.src = photo.dataUrl;
+        elLbCaption.textContent = `${field === 'exteriorPhotos' ? '外観' : '内観'} (${index + 1}/${rec[field].length})`;
+        elLightbox.classList.add('open');
+      }
+
+      document.getElementById('lbCloseBtn').addEventListener('click', () => {
+        elLightbox.classList.remove('open');
+        state.lightboxState = null;
+      });
+
+      document.getElementById('lbDeleteBtn').addEventListener('click', async () => {
+        if (!state.lightboxState) return;
+        const { recordId, field, index } = state.lightboxState;
+        const rec = state.records.find((r) => r.id === recordId);
+        if (!rec || !rec[field]) return;
+        rec[field].splice(index, 1);
+        await StoreRepository.saveRecord(rec);
+        state.records = await StoreRepository.listRecords();
+        elLightbox.classList.remove('open');
+        state.lightboxState = null;
+        showToast('写真を削除しました');
+        render();
+      });
+
+      /* =====================================================================
+       * 8. TapForms CSV Import & JSON Backup / Restore
+       * ===================================================================== */
+      function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cur += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cur += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(cur);
+              cur = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(cur);
+              rows.push(row);
+              row = [];
+              cur = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(cur);
+              rows.push(row);
+              row = [];
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+        }
+        if (cur.length > 0 || row.length > 0) {
+          row.push(cur);
+          rows.push(row);
+        }
+        return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+      }
+
+      elCsvInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          let text = new TextDecoder('utf-8').decode(buf);
+          // Fallback to Shift-JIS if Japanese headers look garbled
+          if (!text.includes('名称') && !text.includes('所在地') && text.includes('\uFFFD')) {
+            try {
+              text = new TextDecoder('shift-jis').decode(buf);
+            } catch (ignore) {}
+          }
+          if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+          const rows = parseCsv(text);
+          if (rows.length < 2) {
+            showToast('取り込めるデータが見つかりませんでした');
+            return;
+          }
+
+          const headers = rows[0].map((h) => h.trim());
+          const colIdx = (candidates) => {
+            for (const c of candidates) {
+              const i = headers.findIndex((h) => h.includes(c));
+              if (i >= 0) return i;
+            }
+            return -1;
+          };
+
+          const iName = colIdx(['名称', '店名', 'Name']);
+          const iAddr = colIdx(['所在地', '住所', 'Address', 'Location']);
+          const iLat = colIdx(['緯度', 'Latitude', 'lat']);
+          const iLng = colIdx(['経度', 'Longitude', 'lng']);
+          const iCat = colIdx(['店舗', '種別', 'Category']);
+          const iMemo = colIdx(['メモ', 'Memo', 'Note']);
+          const iUrl = colIdx(['関連HP', 'URL', 'Website']);
+          const iCreated = colIdx(['初回登録日', '作成日', 'Created']);
+          const iVisited = colIdx(['最終訪問日', '訪問日', 'Visited']);
+          const iVisits = colIdx(['訪問回数', '回数', 'Visits']);
+          const iExtPhoto = colIdx(['外観']);
+          const iIntPhoto = colIdx(['内観']);
+
+          let added = 0;
+          for (let r = 1; r < rows.length; r++) {
+            const cols = rows[r];
+            const val = (idx) => (idx >= 0 && cols[idx] !== undefined ? cols[idx].trim() : '');
+            const name = val(iName);
+            let address = val(iAddr);
+            let lat = val(iLat);
+            let lng = val(iLng);
+
+            // TapForms Location sometimes packs "lat, lng" inside address string
+            if (!lat && !lng && address) {
+              const m = address.match(/(-?\d{1,3}\.\d+)[,\s]+(-?\d{1,3}\.\d+)/);
+              if (m) {
+                lat = m[1];
+                lng = m[2];
+                address = address.replace(m[0], '').trim();
+              }
+            }
+
+            const cat = val(iCat);
+            if (cat && !state.categories.includes(cat)) {
+              state.categories.push(cat);
+            }
+
+            const rec = {
+              id: createUUID(),
+              name: name || '(名称なし)',
+              address,
+              lat,
+              lng,
+              category: cat,
+              exteriorPhotos: [],
+              interiorPhotos: [],
+              pendingExteriorNames: val(iExtPhoto) ? val(iExtPhoto).split(/[;,]/).map((s) => s.trim()).filter(Boolean) : [],
+              pendingInteriorNames: val(iIntPhoto) ? val(iIntPhoto).split(/[;,]/).map((s) => s.trim()).filter(Boolean) : [],
+              memo: val(iMemo),
+              url: val(iUrl),
+              createdAt: val(iCreated) || formatDateTime(new Date()),
+              lastVisitedAt: val(iVisited),
+              visitCount: val(iVisits) !== '' && !Number.isNaN(parseInt(val(iVisits), 10))
+                ? Math.max(0, parseInt(val(iVisits), 10))
+                : (val(iVisited) ? 1 : 0),
+              isFavorite: false,
+              updatedAt: formatDateTime(new Date())
+            };
+            await StoreRepository.saveRecord(rec);
+            added++;
+          }
+
+          await StoreRepository.saveCategories(state.categories);
+          state.records = await StoreRepository.listRecords();
+          showToast(`CSVから${added}件を取り込みました`);
+          state.activeTab = 'forms';
+          render();
+        } catch (err) {
+          showToast('CSVの読み込みに失敗しました');
+        }
+      });
+
+      /* ---------------------------------------------------------------------
+       * 8b. TapForms data.json Parser & Memory-Safe Streaming .tfarc Importer
+       * --------------------------------------------------------------------- */
+      function isTapFormsDataJson(parsed) {
+        return Array.isArray(parsed) && parsed.some((item) =>
+          item && typeof item === 'object' && (
+            item.type === 'TFForm' ||
+            item.type === 'TFField' ||
+            (typeof item._id === 'string' && item._id.startsWith('rec-'))
+          )
+        );
+      }
+
+      function parseTapFormsDataJson(rawArray) {
+        const fields = rawArray.filter((x) => x && x.type === 'TFField');
+        const pickLists = rawArray.filter((x) => x && x.type === 'TFPickList');
+        const formObj = rawArray.find((x) => x && x.type === 'TFForm');
+
+        const findFieldId = (nameCandidates, typeCandidate, fallbackId) => {
+          for (const n of nameCandidates) {
+            const f = fields.find((x) => x.name === n);
+            if (f && f._id) return f._id;
+          }
+          if (typeCandidate) {
+            const f = fields.find((x) => x.fieldType === typeCandidate);
+            if (f && f._id) return f._id;
+          }
+          return fallbackId;
+        };
+
+        const fName = findFieldId(['名称', '店名', 'Name'], null, 'fld-46fd4d3940714f438c29ac80b2f78d4f');
+        const fLoc = findFieldId(['所在地', '住所', 'Location'], 'location', 'fld-b2d5811c961049bebd0d20c6c4e099e1');
+        const fCat = findFieldId(['店舗', '種別', 'Category'], null, 'fld-68fc0dc9485c44a9827f129a0bc6f716');
+        const fExt = findFieldId(['外観'], null, 'fld-8e6313b4ed0543ad9061fa1c04c1b67d');
+        const fInt = findFieldId(['内観'], null, 'fld-552fbba0bec74a30a295aa13f7811f46');
+        const fMemo = findFieldId(['メモ', 'Memo', 'Note'], 'note', 'fld-b3964bd1cf3c475689dc3c754a926b95');
+        const fUrl = findFieldId(['関連HP', 'URL', 'Website'], 'web_site', 'fld-368d40ce92654f9e9230aa3d620228ba');
+        const fLastVisited = findFieldId(['最終訪問日', '訪問日'], 'date', 'fld-9398150d07704604b2b65d10a1ebc9da');
+
+        const categories = [];
+        const storePickList = pickLists.find((p) => p.name === '店舗') || pickLists[0];
+        if (storePickList && Array.isArray(storePickList.values)) {
+          storePickList.values.forEach((v) => {
+            const val = typeof v === 'string' ? v.trim() : (v && typeof v.value === 'string' ? v.value.trim() : '');
+            if (val && !categories.includes(val)) categories.push(val);
+          });
+        }
+
+        const rawRecords = rawArray.filter((x) => {
+          if (!x || typeof x !== 'object') return false;
+          if (typeof x._id === 'string' && x._id.startsWith('rec-')) return true;
+          if (formObj && x.type === formObj._id) return true;
+          return false;
+        });
+
+        const cleanCoord = (v) => {
+          if (v === undefined || v === null || v === '') return '';
+          const n = parseFloat(v);
+          if (Number.isNaN(n) || n === 0) return '';
+          return String(v).trim();
+        };
+
+        const extractPhotoNames = (photoArr, attachments) => {
+          if (!Array.isArray(photoArr)) return [];
+          const out = [];
+          photoArr.forEach((p) => {
+            const fn = typeof p === 'string' ? p.trim() : (p && typeof p.filename === 'string' ? p.filename.trim() : '');
+            if (!fn) return;
+            // Skip 0-byte stub attachments from TapForms
+            if (attachments && attachments[fn] && attachments[fn].length === 0) return;
+            if (!out.includes(fn)) out.push(fn);
+          });
+          return out;
+        };
+
+        const records = rawRecords.map((item) => {
+          const vals = item.values || {};
+          const atts = item._attachments || {};
+
+          const name = typeof vals[fName] === 'string' ? vals[fName].trim() : '';
+          const loc = vals[fLoc];
+          let address = '';
+          let lat = '';
+          let lng = '';
+          if (loc && typeof loc === 'object') {
+            address = typeof loc.title === 'string' ? loc.title.trim() : '';
+            lat = cleanCoord(loc.lat);
+            lng = cleanCoord(loc.lon !== undefined ? loc.lon : loc.lng);
+          } else if (typeof loc === 'string') {
+            address = loc.trim();
+          }
+
+          const category = typeof vals[fCat] === 'string' ? vals[fCat].trim() : '';
+          if (category && !categories.includes(category)) {
+            categories.push(category);
+          }
+
+          const memo = typeof vals[fMemo] === 'string' ? vals[fMemo] : '';
+          const url = typeof vals[fUrl] === 'string' ? vals[fUrl].trim() : '';
+
+          let createdAt = formatDateTime(new Date());
+          if (item.dateCreated) {
+            const d = new Date(item.dateCreated);
+            if (!Number.isNaN(d.getTime())) createdAt = formatDateTime(d);
+          }
+
+          let lastVisitedAt = '';
+          const lv = vals[fLastVisited];
+          const lvStr = typeof lv === 'string' ? lv : (lv && typeof lv.date === 'string' ? lv.date : '');
+          if (lvStr) {
+            const d = new Date(lvStr);
+            if (!Number.isNaN(d.getTime())) lastVisitedAt = formatDate(d);
+          }
+
+          let updatedAt = formatDateTime(new Date());
+          if (item.dateModified) {
+            const d = new Date(item.dateModified);
+            if (!Number.isNaN(d.getTime())) updatedAt = formatDateTime(d);
+          }
+
+          return {
+            id: item._id || createUUID(),
+            name: name || '(名称なし)',
+            address,
+            lat,
+            lng,
+            category,
+            exteriorPhotos: [],
+            interiorPhotos: [],
+            pendingExteriorNames: extractPhotoNames(vals[fExt], atts),
+            pendingInteriorNames: extractPhotoNames(vals[fInt], atts),
+            memo,
+            url,
+            createdAt,
+            lastVisitedAt,
+            visitCount: lastVisitedAt ? 1 : 0,
+            isFavorite: Boolean(item.isFavourite),
+            updatedAt
+          };
+        });
+
+        const finalCategories = categories.length ? categories : DEFAULT_CATEGORIES.slice();
+        return { records, categories: finalCategories };
+      }
+
+      const SEED_SAMPLE_NAMES = new Set([
+        '！BOOKOFF 西尾下町店',
+        '@ワンダー JG',
+        '100000t alonetoco.',
+        'BiblioMania',
+        'BOOK BOY',
+        'Book Life',
+        'BOOK MARKET'
+      ]);
+
+      function isOnlySeedData(records) {
+        if (!Array.isArray(records) || records.length === 0) return true;
+        if (records.every((r) => typeof r.id === 'string' && r.id.startsWith('seed-'))) return true;
+        if (records.length <= SEED_SAMPLE_NAMES.size && records.every((r) => SEED_SAMPLE_NAMES.has(r.name))) return true;
+        return false;
+      }
+
+      async function saveImportedTapFormsRecords(importedRecords, importedCategories, replaceExisting) {
+        if (replaceExisting) {
+          await StoreRepository.replaceAllRecords(importedRecords);
+          await StoreRepository.saveCategories(importedCategories);
+        } else {
+          const existingMap = new Map(state.records.map((r) => [r.id, r]));
+          importedRecords.forEach((rec) => {
+            const prev = existingMap.get(rec.id);
+            if (prev) {
+              // Keep already-attached photos & custom visitCount if higher
+              rec.exteriorPhotos = prev.exteriorPhotos && prev.exteriorPhotos.length ? prev.exteriorPhotos : rec.exteriorPhotos;
+              rec.interiorPhotos = prev.interiorPhotos && prev.interiorPhotos.length ? prev.interiorPhotos : rec.interiorPhotos;
+              if ((prev.visitCount || 0) > (rec.visitCount || 0)) {
+                rec.visitCount = prev.visitCount;
+              }
+            }
+            existingMap.set(rec.id, rec);
+          });
+          const merged = Array.from(existingMap.values());
+          await StoreRepository.replaceAllRecords(merged);
+          const mergedCats = state.categories.slice();
+          importedCategories.forEach((c) => {
+            if (!mergedCats.includes(c)) mergedCats.push(c);
+          });
+          await StoreRepository.saveCategories(mergedCats);
+        }
+        state.records = await StoreRepository.listRecords();
+        state.categories = await StoreRepository.getCategories();
+      }
+
+      function promptImportModeIfNeeded(count, onProceed) {
+        if (isOnlySeedData(state.records)) {
+          onProceed(true);
+          return;
+        }
+        openModal('取り込み方法を選択', '', null, `
+          <div style="font-size:14px; color:var(--tf-text); line-height:1.5; margin-bottom:14px;">
+            TapFormsから <strong>${count}件</strong> の店データが見つかりました。現在のデータ（${state.records.length}件）への反映方法を選んでください。
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button type="button" class="action-btn primary" id="btnModeReplace">現在のデータを入れ替える（推奨）</button>
+            <button type="button" class="action-btn" id="btnModeMerge">既存データに追加・更新（同じIDは上書き）</button>
+            <button type="button" class="action-btn" id="btnModeCancel">キャンセル</button>
+          </div>
+        `);
+        document.getElementById('btnModeReplace').addEventListener('click', () => {
+          closeModal();
+          onProceed(true);
+        });
+        document.getElementById('btnModeMerge').addEventListener('click', () => {
+          closeModal();
+          onProceed(false);
+        });
+        document.getElementById('btnModeCancel').addEventListener('click', closeModal);
+      }
+
+      // Memory-safe ZIP reader (reads Central Directory via Blob.slice(), never loads whole 100MB+ file into RAM)
+      async function readZipDirectory(file) {
+        const tailSize = Math.min(file.size, 65557);
+        const tailBuf = await file.slice(file.size - tailSize, file.size).arrayBuffer();
+        const tailView = new DataView(tailBuf);
+
+        let eocdPos = -1;
+        for (let i = tailBuf.byteLength - 22; i >= 0; i--) {
+          if (tailView.getUint32(i, true) === 0x06054b50) {
+            eocdPos = i;
+            break;
+          }
+        }
+        if (eocdPos < 0) {
+          throw new Error('ZIPヘッダーが見つかりません');
+        }
+
+        const totalEntries = tailView.getUint16(eocdPos + 10, true);
+        const cdSize = tailView.getUint32(eocdPos + 12, true);
+        const cdOffset = tailView.getUint32(eocdPos + 16, true);
+
+        const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+        const cdView = new DataView(cdBuf);
+        const decoder = new TextDecoder('utf-8');
+        const entries = [];
+        let offset = 0;
+
+        for (let i = 0; i < totalEntries && offset + 46 <= cdBuf.byteLength; i++) {
+          if (cdView.getUint32(offset, true) !== 0x02014b50) break;
+          const compression = cdView.getUint16(offset + 10, true);
+          const compressedSize = cdView.getUint32(offset + 20, true);
+          const uncompressedSize = cdView.getUint32(offset + 24, true);
+          const nameLen = cdView.getUint16(offset + 28, true);
+          const extraLen = cdView.getUint16(offset + 30, true);
+          const commentLen = cdView.getUint16(offset + 32, true);
+          const localHeaderOffset = cdView.getUint32(offset + 42, true);
+
+          const nameBytes = new Uint8Array(cdBuf, offset + 46, nameLen);
+          const name = decoder.decode(nameBytes);
+          const baseName = name.split('/').pop() || name;
+
+          entries.push({
+            name,
+            baseName,
+            compression,
+            compressedSize,
+            uncompressedSize,
+            localHeaderOffset
+          });
+          offset += 46 + nameLen + extraLen + commentLen;
+        }
+        return entries;
+      }
+
+      async function extractZipEntryBlob(file, entry, mimeType) {
+        const headerBuf = await file.slice(entry.localHeaderOffset, entry.localHeaderOffset + 30).arrayBuffer();
+        const headerView = new DataView(headerBuf);
+        if (headerView.getUint32(0, true) !== 0x04034b50) {
+          throw new Error('Invalid local file header');
+        }
+        const nameLen = headerView.getUint16(26, true);
+        const extraLen = headerView.getUint16(28, true);
+        const dataStart = entry.localHeaderOffset + 30 + nameLen + extraLen;
+        const rawSlice = file.slice(dataStart, dataStart + entry.compressedSize);
+
+        if (entry.compression === 0) {
+          return new Blob([rawSlice], { type: mimeType || 'application/octet-stream' });
+        }
+        if (entry.compression === 8) {
+          if (typeof DecompressionStream === 'undefined') {
+            throw new Error('このブラウザはZIP解凍に未対応です（data.json 取り込みをご利用ください）');
+          }
+          const ds = new DecompressionStream('deflate-raw');
+          const stream = rawSlice.stream().pipeThrough(ds);
+          const buf = await new Response(stream).arrayBuffer();
+          return new Blob([buf], { type: mimeType || 'application/octet-stream' });
+        }
+        throw new Error(`Unsupported ZIP compression: ${entry.compression}`);
+      }
+
+      async function handleTapFormsDataJsonParsed(parsed) {
+        const { records, categories } = parseTapFormsDataJson(parsed);
+        if (!records.length) {
+          showToast('取り込める店データが見つかりませんでした');
+          return;
+        }
+        promptImportModeIfNeeded(records.length, async (replaceExisting) => {
+          showProgress('店データを取り込み中...', `${records.length}件を保存しています`, 60);
+          try {
+            await saveImportedTapFormsRecords(records, categories, replaceExisting);
+            hideProgress();
+            const pending = state.records.reduce((acc, r) =>
+              acc + (r.pendingExteriorNames ? r.pendingExteriorNames.length : 0) + (r.pendingInteriorNames ? r.pendingInteriorNames.length : 0), 0);
+            showToast(pending > 0
+              ? `${records.length}件を取り込みました（写真${pending}枚は後から紐付け可）`
+              : `${records.length}件の店を取り込みました`);
+            state.activeTab = 'forms';
+            render();
+          } catch (err) {
+            hideProgress();
+            showToast('データの保存に失敗しました');
+          }
+        });
+      }
+
+      elTfDataJsonInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          showProgress('data.json を解析中...', file.name, 25);
+          const rawText = await file.text();
+          const text = rawText.replace(/^\uFEFF/, '');
+          const parsed = JSON.parse(text);
+          hideProgress();
+          if (!isTapFormsDataJson(parsed)) {
+            showToast('TapFormsの data.json 形式ではありません');
+            return;
+          }
+          await handleTapFormsDataJsonParsed(parsed);
+        } catch (err) {
+          hideProgress();
+          const msg = err && err.message ? err.message : '不明なエラー';
+          showToast(`data.json の読み込みに失敗しました（${msg}）`);
+        }
+      });
+
+      elTfarcInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          showProgress('.tfarc の目次を読み込み中...', file.name, 5);
+          const entries = await readZipDirectory(file);
+          const dataEntry = entries.find((en) => en.baseName.toLowerCase() === 'data.json');
+          if (!dataEntry) {
+            hideProgress();
+            showToast('.tfarc 内に data.json が見つかりませんでした');
+            return;
+          }
+
+          showProgress('data.json を展開中...', '店データを解析しています', 15);
+          const dataBlob = await extractZipEntryBlob(file, dataEntry, 'application/json');
+          const parsed = JSON.parse(await dataBlob.text());
+          const { records, categories } = parseTapFormsDataJson(parsed);
+          if (!records.length) {
+            hideProgress();
+            showToast('取り込める店データが見つかりませんでした');
+            return;
+          }
+
+          hideProgress();
+          promptImportModeIfNeeded(records.length, async (replaceExisting) => {
+            try {
+              showProgress('店データを保存中...', `${records.length}件を登録しています`, 20);
+              await saveImportedTapFormsRecords(records, categories, replaceExisting);
+
+              // Build quick lookup map for ZIP entries by basename (case-insensitive)
+              const entryByName = new Map();
+              entries.forEach((en) => {
+                if (en.uncompressedSize > 0 && en.baseName.toLowerCase() !== 'data.json') {
+                  entryByName.set(en.baseName.toLowerCase(), en);
+                }
+              });
+
+              // Count total photos to extract
+              const tasks = [];
+              state.records.forEach((rec) => {
+                if (Array.isArray(rec.pendingExteriorNames)) {
+                  rec.pendingExteriorNames.forEach((fn) => {
+                    const en = entryByName.get(fn.toLowerCase());
+                    if (en) tasks.push({ rec, kind: 'exterior', fn, entry: en });
+                  });
+                }
+                if (Array.isArray(rec.pendingInteriorNames)) {
+                  rec.pendingInteriorNames.forEach((fn) => {
+                    const en = entryByName.get(fn.toLowerCase());
+                    if (en) tasks.push({ rec, kind: 'interior', fn, entry: en });
+                  });
+                }
+              });
+
+              let donePhotos = 0;
+              let skippedPhotos = 0;
+              for (let i = 0; i < tasks.length; i++) {
+                const t = tasks[i];
+                const pct = 20 + Math.round(((i + 1) / Math.max(1, tasks.length)) * 78);
+                showProgress(
+                  '写真を省メモリ圧縮中...',
+                  `${i + 1} / ${tasks.length} 枚（${t.rec.name}）`,
+                  pct
+                );
+                // Yield briefly so iOS Safari can repaint & garbage-collect
+                await new Promise((r) => setTimeout(r, 0));
+
+                try {
+                  const ext = t.fn.split('.').pop().toLowerCase();
+                  const mime = ext === 'png' ? 'image/png' : ext === 'heic' ? 'image/heic' : 'image/jpeg';
+                  const blob = await extractZipEntryBlob(file, t.entry, mime);
+                  const compressed = await compressImageFile(blob, 1024, t.fn, 0.75);
+                  if (t.kind === 'exterior') {
+                    if (!t.rec.exteriorPhotos.some((p) => p.name === t.fn)) {
+                      t.rec.exteriorPhotos.push(compressed);
+                    }
+                    t.rec.pendingExteriorNames = t.rec.pendingExteriorNames.filter((n) => n !== t.fn);
+                  } else {
+                    if (!t.rec.interiorPhotos.some((p) => p.name === t.fn)) {
+                      t.rec.interiorPhotos.push(compressed);
+                    }
+                    t.rec.pendingInteriorNames = t.rec.pendingInteriorNames.filter((n) => n !== t.fn);
+                  }
+                  await StoreRepository.saveRecord(t.rec);
+                  donePhotos++;
+                } catch (photoErr) {
+                  skippedPhotos++;
+                }
+              }
+
+              state.records = await StoreRepository.listRecords();
+              hideProgress();
+              const summary = skippedPhotos > 0
+                ? `${records.length}件・写真${donePhotos}枚を取り込みました（未対応${skippedPhotos}枚スキップ）`
+                : `${records.length}件・写真${donePhotos}枚を取り込みました`;
+              showToast(summary);
+              state.activeTab = 'forms';
+              render();
+            } catch (err) {
+              hideProgress();
+              showToast('.tfarc の取り込み中にエラーが発生しました');
+            }
+          });
+        } catch (err) {
+          hideProgress();
+          showToast(err && err.message ? err.message : '.tfarc の読み込みに失敗しました');
+        }
+      });
+
+      elBulkPhotoInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let matched = 0;
+        let skipped = 0;
+        showProgress('写真を紐付け中...', `0 / ${files.length} 枚`, 5);
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const fname = f.name;
+          const fnameLower = fname.toLowerCase();
+          showProgress('写真を紐付け中...', `${i + 1} / ${files.length} 枚（一致: ${matched}枚）`, Math.round(((i + 1) / files.length) * 100));
+          await new Promise((r) => setTimeout(r, 0));
+
+          for (const rec of state.records) {
+            const matchedExt = Array.isArray(rec.pendingExteriorNames)
+              ? rec.pendingExteriorNames.find((n) => {
+                  const nl = n.toLowerCase();
+                  return fnameLower === nl || fnameLower.includes(nl) || nl.includes(fnameLower);
+                })
+              : null;
+            const matchedInt = Array.isArray(rec.pendingInteriorNames)
+              ? rec.pendingInteriorNames.find((n) => {
+                  const nl = n.toLowerCase();
+                  return fnameLower === nl || fnameLower.includes(nl) || nl.includes(fnameLower);
+                })
+              : null;
+
+            if (matchedExt || matchedInt) {
+              try {
+                const compressed = await compressImageFile(f, 1024, fname, 0.75);
+                if (matchedExt) {
+                  if (!rec.exteriorPhotos.some((p) => p.name === fname)) {
+                    rec.exteriorPhotos.push(compressed);
+                  }
+                  rec.pendingExteriorNames = rec.pendingExteriorNames.filter((n) => n !== matchedExt);
+                }
+                if (matchedInt) {
+                  if (!rec.interiorPhotos.some((p) => p.name === fname)) {
+                    rec.interiorPhotos.push(compressed);
+                  }
+                  rec.pendingInteriorNames = rec.pendingInteriorNames.filter((n) => n !== matchedInt);
+                }
+                await StoreRepository.saveRecord(rec);
+                matched++;
+              } catch (err) {
+                skipped++;
+              }
+            }
+          }
+        }
+        state.records = await StoreRepository.listRecords();
+        hideProgress();
+        if (matched > 0) {
+          showToast(skipped > 0
+            ? `${matched}枚の写真を紐付けました（未対応${skipped}枚スキップ）`
+            : `${matched}枚の写真を店に紐付けました`);
+        } else {
+          showToast('一致するファイル名が見つかりませんでした');
+        }
+        render();
+      });
+
+      function exportBackupJson() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          categories: state.categories,
+          records: state.records
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = formatDate(new Date()).replace(/\//g, '');
+        a.href = url;
+        a.download = `honya_meguri_backup_${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('JSONバックアップを書き出しました');
+      }
+
+      elJsonInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const rawText = await file.text();
+          const parsed = JSON.parse(rawText.replace(/^\uFEFF/, ''));
+          // Auto-detect if user selected TapForms data.json here
+          if (isTapFormsDataJson(parsed)) {
+            await handleTapFormsDataJsonParsed(parsed);
+            return;
+          }
+          if (!Array.isArray(parsed.records)) {
+            showToast('バックアップ形式が正しくありません');
+            return;
+          }
+          await StoreRepository.replaceAllRecords(parsed.records);
+          if (Array.isArray(parsed.categories) && parsed.categories.length) {
+            await StoreRepository.saveCategories(parsed.categories);
+          }
+          state.records = await StoreRepository.listRecords();
+          state.categories = await StoreRepository.getCategories();
+          showToast(`${state.records.length}件を復元しました`);
+          state.activeTab = 'forms';
+          render();
+        } catch (err) {
+          showToast('バックアップの復元に失敗しました');
+        }
+      });
+
+      /* =====================================================================
+       * 9. Bootstrap
+       * ===================================================================== */
+      async function boot() {
+        await StoreRepository.init();
+        state.records = await StoreRepository.listRecords();
+        state.categories = await StoreRepository.getCategories();
+        render();
+      }
+
+      boot();
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
